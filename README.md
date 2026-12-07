@@ -92,7 +92,7 @@ Add the starter to an application:
 
 ```xml
 <dependency>
-    <groupId>com.example.evm</groupId>
+    <groupId>io.github.lmilfont</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
     <version>1.0.0-SNAPSHOT</version>
 </dependency>

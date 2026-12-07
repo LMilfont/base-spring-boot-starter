@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.example.evm</groupId>
+    <groupId>io.github.lmilfont</groupId>
     <artifactId>base-spring-boot-starter-parent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
@@ -56,12 +56,12 @@
                 <version>${web3j.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.example.evm</groupId>
+                <groupId>io.github.lmilfont</groupId>
                 <artifactId>evm-spring-boot-autoconfigure</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.example.evm</groupId>
+                <groupId>io.github.lmilfont</groupId>
                 <artifactId>base-spring-boot-starter</artifactId>
                 <version>${project.version}</version>
             </dependency>
