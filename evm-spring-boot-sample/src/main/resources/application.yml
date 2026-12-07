@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: evm-spring-boot-sample
+  main:
+    web-application-type: none
+    banner-mode: "off"
+
+web3:
+  evm:
+    enabled: ${WEB3_EVM_ENABLED:true}
+    network-name: ${WEB3_EVM_NETWORK_NAME:base-sepolia}
+    chain-id: ${WEB3_EVM_CHAIN_ID:84532}
+    rpc-urls: "${WEB3_EVM_RPC_URLS:https://sepolia.base.org}"
+    confirmations-required: ${WEB3_EVM_CONFIRMATIONS_REQUIRED:2}
+    usdc-contract-address: ${WEB3_EVM_USDC_CONTRACT_ADDRESS:0x036CbD53842c5426634e7929541eC2318f3dCF7e}
+    # The wallet is optional: provide WEB3_EVM_WALLET_PRIVATE_KEY to enable signing.
+    # Spring Boot relaxed binding maps that environment variable to the property below.
+    # wallet-private-key: ${WEB3_EVM_WALLET_PRIVATE_KEY:}
