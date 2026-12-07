@@ -189,13 +189,21 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application:
+Add the starter to an application. The `v1.0.0` release is available through
+[JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
 <dependency>
-    <groupId>io.github.lmilfont</groupId>
+    <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>v1.0.0</version>
 </dependency>
 ```
 
@@ -268,7 +276,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.0.0-SNAPSHOT.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.0.0.jar
 ```
 
 ## Security notes
@@ -277,6 +285,12 @@ java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.0.0-SNAPSHOT.ja
 - Prefer a secret manager or environment variables over committing a key.
 - Sending transactions verifies the node chain id against
   `web3.evm.chain-id` before broadcasting.
+
+## About the Author
+
+Created and maintained by **Luiz Milfont** ([GitHub](https://github.com/LMilfont) · [X/Twitter](https://x.com/LMilfont)), a Senior Software Engineer with **25+ years of experience** designing enterprise Java/Spring Boot architectures and Web3 developer infrastructure.
+
+- **5-Year Tezos Foundation Grantee:** Architected, delivered, and maintained production-grade open-source blockchain tooling across multiple grant cycles—including [TezosJ](https://github.com/LMilfont/TezosJ) (plain Java SDK), [TezzeT](https://github.com/TezosRio/TezzeT) (desktop wallet), and [TAPS](https://github.com/LMilfont/taps) (automated reward distribution system for block validators).
 
 ## License
 
