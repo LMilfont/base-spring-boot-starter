@@ -6,6 +6,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.DefaultBlockParameter;
+import org.web3j.protocol.core.methods.request.EthFilter;
+import org.web3j.protocol.core.methods.response.EthLog;
 import org.web3j.protocol.exceptions.ClientConnectionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,6 +113,55 @@ class FailoverHttpServiceTest {
                         .hasMessageContaining("All configured RPC endpoints failed");
                 assertThat(first.requests()).isEqualTo(1);
                 assertThat(second.requests()).isEqualTo(1);
+            }
+            finally {
+                web3j.shutdown();
+            }
+        }
+    }
+
+    @Test
+    void failsOverOnEthGetLogsLimitError() throws Exception {
+        try (RpcTestServer limited = RpcTestServer.status(200,
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32005,\"message\":\"query returned more than 10000 results\"}}");
+                RpcTestServer healthy = RpcTestServer.json("[]");
+                FailoverHttpService service = new FailoverHttpService(
+                        List.of(limited.url(), healthy.url()), TIMEOUT)) {
+            Web3j web3j = Web3j.build(service);
+            try {
+                EthFilter filter = new EthFilter(DefaultBlockParameter.valueOf(BigInteger.ZERO),
+                        DefaultBlockParameter.valueOf(BigInteger.ONE), "0x0000000000000000000000000000000000000001");
+                EthLog response = web3j.ethGetLogs(filter).send();
+
+                assertThat(response.hasError()).isFalse();
+                assertThat(response.getLogs()).isEmpty();
+                assertThat(service.currentUrl()).isEqualTo(healthy.url());
+                assertThat(limited.requests()).isEqualTo(1);
+                assertThat(healthy.requests()).isEqualTo(1);
+            }
+            finally {
+                web3j.shutdown();
+            }
+        }
+    }
+
+    @Test
+    void doesNotFailOverOnNonLimitEthGetLogsError() throws Exception {
+        try (RpcTestServer failing = RpcTestServer.status(200,
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"invalid filter params\"}}");
+                RpcTestServer healthy = RpcTestServer.json("[]");
+                FailoverHttpService service = new FailoverHttpService(
+                        List.of(failing.url(), healthy.url()), TIMEOUT)) {
+            Web3j web3j = Web3j.build(service);
+            try {
+                EthFilter filter = new EthFilter(DefaultBlockParameter.valueOf(BigInteger.ZERO),
+                        DefaultBlockParameter.valueOf(BigInteger.ONE), "0x0000000000000000000000000000000000000001");
+                EthLog response = web3j.ethGetLogs(filter).send();
+
+                assertThat(response.hasError()).isTrue();
+                assertThat(response.getError().getMessage()).isEqualTo("invalid filter params");
+                assertThat(healthy.requests()).isZero();
+                assertThat(service.currentUrl()).isEqualTo(failing.url());
             }
             finally {
                 web3j.shutdown();

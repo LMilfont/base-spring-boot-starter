@@ -91,6 +91,15 @@ Or with an environment variable (comma separated):
 export WEB3_EVM_RPC_URLS="https://sepolia.base.org,https://base-sepolia-rpc.publicnode.com"
 ```
 
+Base Mainnet example (recommended public RPC list with eth_getLogs failover):
+
+```bash
+export WEB3_EVM_NETWORK_NAME=base-mainnet
+export WEB3_EVM_CHAIN_ID=8453
+export WEB3_EVM_RPC_URLS="https://base.drpc.org,https://rpc-base.blockmachine.io,https://1rpc.io,https://base-rpc.publicnode.com,https://mainnet.base.org"
+export WEB3_EVM_USDC_CONTRACT_ADDRESS=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
+```
+
 `web3.evm.builder-code` is appended to USDC transfer calldata as an ERC-8021
 attribution suffix (Base Builder Code). It defaults to `bc_i6e6kxyz`. Set it to
 an empty value (`WEB3_EVM_BUILDER_CODE=`) to disable attribution and send
@@ -119,11 +128,12 @@ so they can be replaced:
 ## RPC failover
 
 The client starts with the first entry of `web3.evm.rpc-urls`. A request that
-times out (per `web3.evm.rpc-timeout`) or receives HTTP 408, 429 or 5xx moves to
-the next endpoint. The first endpoint that answers becomes the current one, so
-subsequent requests keep using it. Other HTTP errors, such as 401 or 404, fail
-immediately because they usually indicate a configuration problem that affects
-every endpoint.
+times out (per `web3.evm.rpc-timeout`), receives HTTP 408, 429 or 5xx, or gets a
+provider-limit JSON-RPC error on `eth_getLogs` (for example block-range or
+result-size limits) moves to the next endpoint. The first endpoint that answers
+becomes the current one, so subsequent requests keep using it. Other HTTP or
+JSON-RPC errors, such as 401 or 404, fail immediately because they usually
+indicate a configuration problem that affects every endpoint.
 
 With Actuator on the classpath, `GET /actuator/health` reports the network, chain
 id, latest block, active `rpcUrl` and number of configured endpoints.

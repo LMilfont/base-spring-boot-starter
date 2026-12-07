@@ -19,6 +19,7 @@ management:
 web3:
   evm:
     enabled: ${WEB3_EVM_ENABLED:true}
+    # --- Base Sepolia (testnet, default) ---
     network-name: ${WEB3_EVM_NETWORK_NAME:base-sepolia}
     chain-id: ${WEB3_EVM_CHAIN_ID:84532}
     rpc-urls: "${WEB3_EVM_RPC_URLS:https://sepolia.base.org}"
@@ -26,6 +27,11 @@ web3:
     confirmations-required: ${WEB3_EVM_CONFIRMATIONS_REQUIRED:2}
     usdc-contract-address: ${WEB3_EVM_USDC_CONTRACT_ADDRESS:0x036CbD53842c5426634e7929541eC2318f3dCF7e}
     builder-code: ${WEB3_EVM_BUILDER_CODE:bc_i6e6kxyz}
+    # --- Base Mainnet (exemplo via variáveis de ambiente) ---
+    # WEB3_EVM_NETWORK_NAME=base-mainnet
+    # WEB3_EVM_CHAIN_ID=8453
+    # WEB3_EVM_RPC_URLS=https://base.drpc.org,https://rpc-base.blockmachine.io,https://1rpc.io,https://base-rpc.publicnode.com,https://mainnet.base.org
+    # WEB3_EVM_USDC_CONTRACT_ADDRESS=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
     deposits-enabled: ${WEB3_EVM_DEPOSITS_ENABLED:true}
     deposit-poll-interval: ${WEB3_EVM_DEPOSIT_POLL_INTERVAL:5s}
     # Incoming USDC transfers to this address are reported as deposit events.

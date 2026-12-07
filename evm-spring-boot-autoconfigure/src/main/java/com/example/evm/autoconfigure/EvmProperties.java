@@ -36,7 +36,8 @@ public class EvmProperties {
 
     /**
      * Ordered list of JSON-RPC endpoints. The client starts with the first entry
-     * and fails over to the next one on timeouts, HTTP 429 and HTTP 5xx responses.
+     * and fails over to the next one on timeouts, HTTP 429, HTTP 5xx responses and
+     * eth_getLogs provider limit errors.
      * Environment variable: WEB3_EVM_RPC_URLS (comma separated).
      */
     private List<String> rpcUrls = new ArrayList<>(List.of("https://sepolia.base.org"));

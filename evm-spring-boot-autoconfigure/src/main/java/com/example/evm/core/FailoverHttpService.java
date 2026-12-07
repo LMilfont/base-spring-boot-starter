@@ -24,11 +24,12 @@ import org.web3j.protocol.http.HttpService;
  * JSON-RPC service that fails over between an ordered list of endpoints.
  *
  * <p>The service starts at the current endpoint and tries it first. Timeouts,
- * HTTP 408, HTTP 429 and HTTP 5xx responses move the request to the next
- * endpoint; the first endpoint that answers successfully becomes the new
- * current endpoint. Other HTTP errors, such as 401 or 404, are not retried
- * because they usually indicate a configuration problem that affects every
- * endpoint.
+ * HTTP 408, HTTP 429, HTTP 5xx responses, and {@code eth_getLogs} JSON-RPC
+ * errors caused by provider limits (for example block-range or result-size
+ * limits) move the request to the next endpoint; the first endpoint that
+ * answers successfully becomes the new current endpoint. Other HTTP or JSON-RPC
+ * errors, such as 401 or 404, are not retried because they usually indicate a
+ * configuration problem that affects every endpoint.
  *
  * <p>A request is only retried after the failed attempt has completed, so
  * non-idempotent JSON-RPC calls are never submitted twice through the same
@@ -92,13 +93,45 @@ public class FailoverHttpService extends Service implements AutoCloseable {
             ResponseBody responseBody = response.body();
             String content = (responseBody != null) ? responseBody.string() : "";
             if (status == 408 || status == 429 || status >= 500) {
-                throw new RetryableRpcException(status, url);
+                throw new RetryableRpcException("HTTP " + status + " from " + url);
+            }
+            if (isRetryableJsonRpcError(payload, content)) {
+                throw new RetryableRpcException("Retryable RPC error from " + url + ": " + summarize(content));
             }
             if (!response.isSuccessful()) {
                 throw new ClientConnectionException("Invalid response received: " + status + "; " + content);
             }
             return content.getBytes(StandardCharsets.UTF_8);
         }
+    }
+
+    static boolean isRetryableJsonRpcError(String payload, String content) {
+        if (payload == null || content == null || content.isBlank()) {
+            return false;
+        }
+        if (!payload.contains("\"eth_getLogs\"")) {
+            return false;
+        }
+        String lower = content.toLowerCase();
+        if (!lower.contains("\"error\"")) {
+            return false;
+        }
+        return lower.contains("limit")
+                || lower.contains("block range")
+                || lower.contains("too many")
+                || lower.contains("exceed")
+                || lower.contains("response size")
+                || lower.contains("more than")
+                || lower.contains("query returned")
+                || lower.contains("-32005");
+    }
+
+    private static String summarize(String content) {
+        String normalized = content.replaceAll("\\s+", " ").trim();
+        if (normalized.length() > 200) {
+            return normalized.substring(0, 200) + "...";
+        }
+        return normalized;
     }
 
     /**
@@ -138,8 +171,8 @@ public class FailoverHttpService extends Service implements AutoCloseable {
 
     private static final class RetryableRpcException extends IOException {
 
-        private RetryableRpcException(int status, String url) {
-            super("HTTP " + status + " from " + url);
+        private RetryableRpcException(String message) {
+            super(message);
         }
     }
 }
