@@ -205,7 +205,7 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application. The `v1.1.0` release is available through
+Add the starter to an application. The `v1.1.1` release is available through
 [JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
@@ -219,7 +219,7 @@ Add the starter to an application. The `v1.1.0` release is available through
 <dependency>
     <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>v1.1.0</version>
+    <version>v1.1.1</version>
 </dependency>
 ```
 
@@ -292,7 +292,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.1.0.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.1.1.jar
 ```
 
 ## Security notes
