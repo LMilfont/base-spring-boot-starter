@@ -23,6 +23,7 @@ class EvmPropertiesTest {
         assertThat(properties.getDepositWatchAddress()).isNull();
         assertThat(properties.getDepositStartBlock()).isNull();
         assertThat(properties.getUsdcContractAddress()).isEqualTo("0x036CbD53842c5426634e7929541eC2318f3dCF7e");
+        assertThat(properties.getBuilderCode()).isEqualTo("bc_i6e6kxyz");
         assertThat(properties.getWalletPrivateKey()).isNull();
     }
 

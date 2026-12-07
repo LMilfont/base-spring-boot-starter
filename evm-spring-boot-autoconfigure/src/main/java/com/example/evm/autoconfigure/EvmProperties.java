@@ -86,6 +86,13 @@ public class EvmProperties {
     private String usdcContractAddress = "0x036CbD53842c5426634e7929541eC2318f3dCF7e";
 
     /**
+     * Base Builder Code attributed to USDC transfers as an ERC-8021 calldata
+     * suffix. Set it to an empty value to send transfers without attribution.
+     * Environment variable: WEB3_EVM_BUILDER_CODE.
+     */
+    private String builderCode = "bc_i6e6kxyz";
+
+    /**
      * Hex-encoded private key of the wallet used to sign transactions.
      * Environment variable: WEB3_EVM_WALLET_PRIVATE_KEY.
      * When absent the client is read-only.
@@ -180,6 +187,14 @@ public class EvmProperties {
         this.usdcContractAddress = usdcContractAddress;
     }
 
+    public String getBuilderCode() {
+        return this.builderCode;
+    }
+
+    public void setBuilderCode(String builderCode) {
+        this.builderCode = builderCode;
+    }
+
     public String getWalletPrivateKey() {
         return this.walletPrivateKey;
     }
@@ -194,10 +209,10 @@ public class EvmProperties {
         return ("EvmProperties{enabled=%s, networkName='%s', chainId=%d, rpcUrls=%s, "
                 + "rpcTimeout=%s, confirmationsRequired=%d, depositsEnabled=%s, "
                 + "depositPollInterval=%s, depositWatchAddress='%s', depositStartBlock=%s, "
-                + "usdcContractAddress='%s', walletPrivateKey=%s}")
+                + "usdcContractAddress='%s', builderCode='%s', walletPrivateKey=%s}")
                 .formatted(this.enabled, this.networkName, this.chainId, this.rpcUrls,
                         this.rpcTimeout, this.confirmationsRequired, this.depositsEnabled,
                         this.depositPollInterval, this.depositWatchAddress, this.depositStartBlock,
-                        this.usdcContractAddress, redactedKey);
+                        this.usdcContractAddress, this.builderCode, redactedKey);
     }
 }

@@ -30,7 +30,9 @@ import org.web3j.utils.Numeric;
  * Read and write access to the configured USDC ERC-20 contract.
  *
  * <p>Balance queries work without a wallet. Sending a transfer requires the
- * {@code web3.evm.wallet-private-key} property to be present.
+ * {@code web3.evm.wallet-private-key} property to be present. Transfer calldata
+ * is attributed with {@code web3.evm.builder-code} following ERC-8021 unless
+ * the builder code is blank.
  */
 public class UsdcService {
 
@@ -95,6 +97,8 @@ public class UsdcService {
     /**
      * Transfers {@code amount} USDC from the configured wallet to
      * {@code recipient} and waits for the configured number of confirmations.
+     * The transaction calldata carries the configured Base Builder Code as an
+     * ERC-8021 suffix.
      * @return the successful transaction receipt
      * @throws IllegalStateException when no wallet private key is configured
      * @throws EvmException when the node rejects the transaction or it reverts
@@ -123,6 +127,7 @@ public class UsdcService {
 
         String data = FunctionEncoder.encode(new Function("transfer",
                 List.of(new Address(recipient), new Uint256(units)), List.of()));
+        data = Erc8021Attribution.append(data, this.properties.getBuilderCode());
         return sendContractTransaction(signer, data);
     }
 

@@ -68,6 +68,7 @@ environment variables through Spring Boot's relaxed binding.
 | `web3.evm.rpc-timeout`            | `WEB3_EVM_RPC_TIMEOUT`            | `5s`                                         |
 | `web3.evm.confirmations-required` | `WEB3_EVM_CONFIRMATIONS_REQUIRED` | `2`                                          |
 | `web3.evm.usdc-contract-address`  | `WEB3_EVM_USDC_CONTRACT_ADDRESS`  | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| `web3.evm.builder-code`           | `WEB3_EVM_BUILDER_CODE`           | `bc_i6e6kxyz`                                |
 | `web3.evm.wallet-private-key`     | `WEB3_EVM_WALLET_PRIVATE_KEY`     | none (read-only mode)                        |
 | `web3.evm.deposits-enabled`       | `WEB3_EVM_DEPOSITS_ENABLED`       | `true`                                       |
 | `web3.evm.deposit-poll-interval`  | `WEB3_EVM_DEPOSIT_POLL_INTERVAL`  | `5s`                                         |
@@ -89,6 +90,11 @@ Or with an environment variable (comma separated):
 ```bash
 export WEB3_EVM_RPC_URLS="https://sepolia.base.org,https://base-sepolia-rpc.publicnode.com"
 ```
+
+`web3.evm.builder-code` is appended to USDC transfer calldata as an ERC-8021
+attribution suffix (Base Builder Code). It defaults to `bc_i6e6kxyz`. Set it to
+an empty value (`WEB3_EVM_BUILDER_CODE=`) to disable attribution and send
+unmodified calldata.
 
 The auto-configuration can be switched off entirely with
 `web3.evm.enabled=false` (`WEB3_EVM_ENABLED=false`).
@@ -189,7 +195,7 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application. The `v1.0.0` release is available through
+Add the starter to an application. The `v1.1.0` release is available through
 [JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
@@ -203,7 +209,7 @@ Add the starter to an application. The `v1.0.0` release is available through
 <dependency>
     <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>v1.0.0</version>
+    <version>v1.1.0</version>
 </dependency>
 ```
 
@@ -276,7 +282,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.0.0.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.1.0.jar
 ```
 
 ## Security notes
