@@ -6,13 +6,22 @@ A clean, multi-module Maven project that provides a Spring Boot starter for EVM
 chains. It targets **Base Sepolia** by default, runs on **Java 21+**, uses
 **Spring Boot 3.4** and the **web3j 4.12.2** engine.
 
+What it adds on top of a plain web3j client:
+
+- **RPC failover**: rotates through `web3.evm.rpc-urls` on timeouts, HTTP 408,
+  429 and 5xx, and stays on the endpoint that answered.
+- **Actuator health**: exposes chain id, latest block and the active RPC
+  endpoint at `/actuator/health`.
+- **USDC deposit events**: watches incoming `Transfer` logs on a virtual thread
+  and publishes a Spring event once the transfer is confirmed.
+
 ## Modules
 
-| Module                          | Description                                                                                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService` and the auto-configuration imports file.                       |
-| `base-spring-boot-starter`      | Empty starter that aggregates the auto-configuration module, web3j and Spring Boot. This is the only dependency applications need. |
-| `evm-spring-boot-sample`        | Executable sample application that prints network, block and USDC wallet information.                                              |
+| Module                          | Description                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService`, `FailoverHttpService`, `EvmHealthIndicator`, `UsdcDepositWatcher` and the auto-configuration imports file. |
+| `base-spring-boot-starter`      | Empty starter that aggregates the auto-configuration module, web3j and Spring Boot. This is the only dependency applications need.                                             |
+| `evm-spring-boot-sample`        | Executable REST API that prints a startup report, serves balance/transfer endpoints and logs confirmed USDC deposits.                                                          |
 
 ## Requirements
 
@@ -34,9 +43,13 @@ mvn clean verify
 mvn test
 ```
 
-The default suite runs offline and covers property defaults, relaxed binding and
-the auto-configuration context. A read-only integration test against the live
-Base Sepolia network can be run explicitly (requires internet access):
+The default suite runs offline. It covers property defaults and binding,
+auto-configuration, RPC failover (HTTP 503, 429, timeout, 401), the Actuator
+health indicator and the deposit watcher. Failover, health and deposit tests
+use a real local JSON-RPC HTTP server instead of mocks.
+
+A read-only integration profile adds live Base Sepolia checks, including failover
+from an unreachable endpoint to the public Base Sepolia RPC:
 
 ```bash
 mvn -Ptestnet verify
@@ -52,9 +65,14 @@ environment variables through Spring Boot's relaxed binding.
 | `web3.evm.network-name`           | `WEB3_EVM_NETWORK_NAME`           | `base-sepolia`                               |
 | `web3.evm.chain-id`               | `WEB3_EVM_CHAIN_ID`               | `84532` (Base Sepolia)                       |
 | `web3.evm.rpc-urls`               | `WEB3_EVM_RPC_URLS`               | `https://sepolia.base.org`                   |
+| `web3.evm.rpc-timeout`            | `WEB3_EVM_RPC_TIMEOUT`            | `5s`                                         |
 | `web3.evm.confirmations-required` | `WEB3_EVM_CONFIRMATIONS_REQUIRED` | `2`                                          |
 | `web3.evm.usdc-contract-address`  | `WEB3_EVM_USDC_CONTRACT_ADDRESS`  | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
 | `web3.evm.wallet-private-key`     | `WEB3_EVM_WALLET_PRIVATE_KEY`     | none (read-only mode)                        |
+| `web3.evm.deposits-enabled`       | `WEB3_EVM_DEPOSITS_ENABLED`       | `true`                                       |
+| `web3.evm.deposit-poll-interval`  | `WEB3_EVM_DEPOSIT_POLL_INTERVAL`  | `5s`                                         |
+| `web3.evm.deposit-watch-address`  | `WEB3_EVM_DEPOSIT_WATCH_ADDRESS`  | wallet address when configured               |
+| `web3.evm.deposit-start-block`    | `WEB3_EVM_DEPOSIT_START_BLOCK`    | latest confirmed block at startup            |
 
 `rpc-urls` is a list. In YAML:
 
@@ -80,11 +98,57 @@ The auto-configuration can be switched off entirely with
 The starter registers the following beans, all with `@ConditionalOnMissingBean`
 so they can be replaced:
 
-- `Web3j` (`evmWeb3j`) connected to the first configured RPC URL
+- `FailoverHttpService` (`evmHttpService`): ordered JSON-RPC endpoints with
+  timeout and HTTP-status failover
+- `Web3j` (`evmWeb3j`): web3j client backed by the failover service
 - `Credentials` (`evmCredentials`), only when a wallet private key is configured
 - `EvmClient` (`evmClient`): chain id, block number, balances, nonce, gas price
   and confirmation-aware receipt waiting
 - `UsdcService` (`usdcService`): USDC balance queries and transfers
+- `UsdcDepositWatcher` (`usdcDepositWatcher`): incoming USDC deposit watcher,
+  enabled by default with `web3.evm.deposits-enabled=true`
+- `EvmHealthIndicator` (`evmHealthIndicator`), only when Actuator is on the
+  classpath
+
+## RPC failover
+
+The client starts with the first entry of `web3.evm.rpc-urls`. A request that
+times out (per `web3.evm.rpc-timeout`) or receives HTTP 408, 429 or 5xx moves to
+the next endpoint. The first endpoint that answers becomes the current one, so
+subsequent requests keep using it. Other HTTP errors, such as 401 or 404, fail
+immediately because they usually indicate a configuration problem that affects
+every endpoint.
+
+With Actuator on the classpath, `GET /actuator/health` reports the network, chain
+id, latest block, active `rpcUrl` and number of configured endpoints.
+
+## USDC deposit events
+
+When a wallet private key or `web3.evm.deposit-watch-address` is configured, the
+starter scans USDC `Transfer` logs for incoming transfers to that address using
+`eth_getLogs`. A `UsdcDepositConfirmedEvent` is published only after the transfer
+reaches `web3.evm.confirmations-required` confirmations:
+
+```java
+@Component
+class TreasuryDepositListener {
+
+    private static final Logger log = LoggerFactory.getLogger(TreasuryDepositListener.class);
+
+    @EventListener
+    void onDeposit(UsdcDepositConfirmedEvent event) {
+        log.info("Received {} USDC from {} in {} (block {})",
+                event.amount().toPlainString(), event.from(), event.transactionHash(), event.blockNumber());
+    }
+}
+```
+
+The watcher runs on its own virtual thread, polls every
+`web3.evm.deposit-poll-interval` and keeps recently delivered log keys in memory
+to avoid duplicates. It starts at `web3.evm.deposit-start-block` when set,
+otherwise at the latest block that can already have the required confirmations,
+so a restart does not replay the whole chain. Event listeners run synchronously
+on the watcher virtual thread.
 
 ## Usage
 
@@ -133,13 +197,35 @@ mvn clean install
 mvn -pl evm-spring-boot-sample spring-boot:run
 ```
 
-The application exits after printing a report. Without a wallet it only shows
-the configured network and chain status. To query a balance:
+The sample starts an HTTP API on port `8080` (override with `SERVER_PORT`) and
+keeps running:
+
+```bash
+# Native and USDC balance of an arbitrary address (read-only)
+curl "http://localhost:8080/balance?address=0x0000000000000000000000000000000000000000"
+
+# Balance of the configured wallet
+curl "http://localhost:8080/balance"
+
+# Send USDC from the configured wallet
+curl -X POST "http://localhost:8080/transfer" \
+  -H "Content-Type: application/json" \
+  -d '{"to":"0x0000000000000000000000000000000000000000","amount":0.5}'
+
+# Actuator health
+curl "http://localhost:8080/actuator/health"
+```
+
+Without a wallet the API is read-only: `GET /balance?address=...` works,
+`GET /balance` and `POST /transfer` return `409`, and deposit watching stays
+idle. To enable signing and deposit events:
 
 ```bash
 export WEB3_EVM_WALLET_PRIVATE_KEY=0x...
 mvn -pl evm-spring-boot-sample spring-boot:run
 ```
+
+Every confirmed USDC deposit to the wallet is logged by the sample listener.
 
 You can also run the packaged jar:
 

@@ -52,7 +52,8 @@ public class EvmSampleRunner implements ApplicationRunner {
 
             Credentials signer = this.credentials.getIfAvailable();
             if (signer == null) {
-                log.info("No wallet configured. Set WEB3_EVM_WALLET_PRIVATE_KEY to query balances or send USDC.");
+                log.info("No wallet configured. GET /balance?address=0x... works read-only; "
+                        + "set WEB3_EVM_WALLET_PRIVATE_KEY to enable POST /transfer and deposit watching.");
                 return;
             }
             log.info("Wallet address: {}", signer.getAddress());

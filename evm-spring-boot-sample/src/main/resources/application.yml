@@ -2,8 +2,19 @@ spring:
   application:
     name: evm-spring-boot-sample
   main:
-    web-application-type: none
     banner-mode: "off"
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
 
 web3:
   evm:
@@ -11,8 +22,14 @@ web3:
     network-name: ${WEB3_EVM_NETWORK_NAME:base-sepolia}
     chain-id: ${WEB3_EVM_CHAIN_ID:84532}
     rpc-urls: "${WEB3_EVM_RPC_URLS:https://sepolia.base.org}"
+    rpc-timeout: ${WEB3_EVM_RPC_TIMEOUT:5s}
     confirmations-required: ${WEB3_EVM_CONFIRMATIONS_REQUIRED:2}
     usdc-contract-address: ${WEB3_EVM_USDC_CONTRACT_ADDRESS:0x036CbD53842c5426634e7929541eC2318f3dCF7e}
-    # The wallet is optional: provide WEB3_EVM_WALLET_PRIVATE_KEY to enable signing.
-    # Spring Boot relaxed binding maps that environment variable to the property below.
+    deposits-enabled: ${WEB3_EVM_DEPOSITS_ENABLED:true}
+    deposit-poll-interval: ${WEB3_EVM_DEPOSIT_POLL_INTERVAL:5s}
+    # Incoming USDC transfers to this address are reported as deposit events.
+    # When empty the configured wallet address is used.
+    deposit-watch-address: ${WEB3_EVM_DEPOSIT_WATCH_ADDRESS:}
+    # The wallet is optional: provide WEB3_EVM_WALLET_PRIVATE_KEY to enable signing
+    # and to watch deposits to the wallet address.
     # wallet-private-key: ${WEB3_EVM_WALLET_PRIVATE_KEY:}
