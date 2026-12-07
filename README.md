@@ -150,6 +150,43 @@ otherwise at the latest block that can already have the required confirmations,
 so a restart does not replay the whole chain. Event listeners run synchronously
 on the watcher virtual thread.
 
+## Compatibility with Other EVM Chains (Etherlink, Arbitrum, Optimism)
+
+The starter is EVM-chain agnostic. The same artifact works on other EVM networks;
+only the four properties below change (or their environment-variable
+equivalents). RPC failover, Actuator health and deposit events keep working.
+
+Etherlink mainnet:
+
+```yaml
+web3.evm.network-name: etherlink
+web3.evm.chain-id: 42793
+web3.evm.rpc-urls: https://node.mainnet.etherlink.com
+web3.evm.usdc-contract-address: 0x796Ea11Fa2dD751eD01b53C372fFDB4AAa8f00F9
+```
+
+Arbitrum One:
+
+```yaml
+web3.evm.network-name: arbitrum-one
+web3.evm.chain-id: 42161
+web3.evm.rpc-urls: https://arb1.arbitrum.io/rpc
+web3.evm.usdc-contract-address: 0xaf88d065e77c8cC2239327C5EDb3A432268e5831
+```
+
+Optimism:
+
+```yaml
+web3.evm.network-name: optimism
+web3.evm.chain-id: 10
+web3.evm.rpc-urls: https://mainnet.optimism.io
+web3.evm.usdc-contract-address: 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85
+```
+
+The chain id and USDC `decimals` (6) for these three mainnet contracts were
+verified on-chain. Always re-check the USDC address on the target network before
+moving funds.
+
 ## Usage
 
 Add the starter to an application:
