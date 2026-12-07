@@ -288,7 +288,7 @@ java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.0.0.jar
 
 ## About the Author
 
-Created and maintained by **Luiz Milfont** ([GitHub](https://github.com/LMilfont) · [X/Twitter](https://x.com/LMilfont)), a Senior Software Engineer with **25+ years of experience** designing enterprise Java/Spring Boot architectures and Web3 developer infrastructure.
+Created and maintained by **Luiz Milfont** ([GitHub](https://github.com/LMilfont) · [X/Twitter](https://x.com/luizmilfont)), a Senior Software Engineer with **25+ years of experience** designing enterprise Java/Spring Boot architectures and Web3 developer infrastructure.
 
 - **5-Year Tezos Foundation Grantee:** Architected, delivered, and maintained production-grade open-source blockchain tooling across multiple grant cycles—including [TezosJ](https://github.com/LMilfont/TezosJ) (plain Java SDK), [TezzeT](https://github.com/TezosRio/TezzeT) (desktop wallet), and [TAPS](https://github.com/LMilfont/taps) (automated reward distribution system for block validators).
 
