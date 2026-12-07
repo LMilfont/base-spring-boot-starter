@@ -1,5 +1,6 @@
 package com.example.evm.autoconfigure;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,16 +35,49 @@ public class EvmProperties {
     private long chainId = 84532L;
 
     /**
-     * Ordered list of JSON-RPC endpoints. The first entry is used by the client.
+     * Ordered list of JSON-RPC endpoints. The client starts with the first entry
+     * and fails over to the next one on timeouts, HTTP 429 and HTTP 5xx responses.
      * Environment variable: WEB3_EVM_RPC_URLS (comma separated).
      */
     private List<String> rpcUrls = new ArrayList<>(List.of("https://sepolia.base.org"));
+
+    /**
+     * Timeout applied to each RPC connection and request.
+     * Environment variable: WEB3_EVM_RPC_TIMEOUT.
+     */
+    private Duration rpcTimeout = Duration.ofSeconds(5);
 
     /**
      * Number of block confirmations to wait for after sending a transaction.
      * Environment variable: WEB3_EVM_CONFIRMATIONS_REQUIRED.
      */
     private int confirmationsRequired = 2;
+
+    /**
+     * Whether the USDC deposit watcher is enabled.
+     * Environment variable: WEB3_EVM_DEPOSITS_ENABLED.
+     */
+    private boolean depositsEnabled = true;
+
+    /**
+     * Interval between USDC deposit scans.
+     * Environment variable: WEB3_EVM_DEPOSIT_POLL_INTERVAL.
+     */
+    private Duration depositPollInterval = Duration.ofSeconds(5);
+
+    /**
+     * Address whose incoming USDC transfers are reported as deposit events.
+     * Defaults to the configured wallet address when absent.
+     * Environment variable: WEB3_EVM_DEPOSIT_WATCH_ADDRESS.
+     */
+    private String depositWatchAddress;
+
+    /**
+     * First block scanned for USDC deposits. When absent the watcher starts at the
+     * most recent block that can already have the required confirmations.
+     * Environment variable: WEB3_EVM_DEPOSIT_START_BLOCK.
+     */
+    private Long depositStartBlock;
 
     /**
      * Address of the USDC ERC-20 contract.
@@ -90,12 +124,52 @@ public class EvmProperties {
         this.rpcUrls = (rpcUrls != null) ? new ArrayList<>(rpcUrls) : new ArrayList<>();
     }
 
+    public Duration getRpcTimeout() {
+        return this.rpcTimeout;
+    }
+
+    public void setRpcTimeout(Duration rpcTimeout) {
+        this.rpcTimeout = rpcTimeout;
+    }
+
     public int getConfirmationsRequired() {
         return this.confirmationsRequired;
     }
 
     public void setConfirmationsRequired(int confirmationsRequired) {
         this.confirmationsRequired = confirmationsRequired;
+    }
+
+    public boolean isDepositsEnabled() {
+        return this.depositsEnabled;
+    }
+
+    public void setDepositsEnabled(boolean depositsEnabled) {
+        this.depositsEnabled = depositsEnabled;
+    }
+
+    public Duration getDepositPollInterval() {
+        return this.depositPollInterval;
+    }
+
+    public void setDepositPollInterval(Duration depositPollInterval) {
+        this.depositPollInterval = depositPollInterval;
+    }
+
+    public String getDepositWatchAddress() {
+        return this.depositWatchAddress;
+    }
+
+    public void setDepositWatchAddress(String depositWatchAddress) {
+        this.depositWatchAddress = depositWatchAddress;
+    }
+
+    public Long getDepositStartBlock() {
+        return this.depositStartBlock;
+    }
+
+    public void setDepositStartBlock(Long depositStartBlock) {
+        this.depositStartBlock = depositStartBlock;
     }
 
     public String getUsdcContractAddress() {
@@ -118,8 +192,12 @@ public class EvmProperties {
     public String toString() {
         String redactedKey = (this.walletPrivateKey != null) ? "******" : "null";
         return ("EvmProperties{enabled=%s, networkName='%s', chainId=%d, rpcUrls=%s, "
-                + "confirmationsRequired=%d, usdcContractAddress='%s', walletPrivateKey=%s}")
+                + "rpcTimeout=%s, confirmationsRequired=%d, depositsEnabled=%s, "
+                + "depositPollInterval=%s, depositWatchAddress='%s', depositStartBlock=%s, "
+                + "usdcContractAddress='%s', walletPrivateKey=%s}")
                 .formatted(this.enabled, this.networkName, this.chainId, this.rpcUrls,
-                        this.confirmationsRequired, this.usdcContractAddress, redactedKey);
+                        this.rpcTimeout, this.confirmationsRequired, this.depositsEnabled,
+                        this.depositPollInterval, this.depositWatchAddress, this.depositStartBlock,
+                        this.usdcContractAddress, redactedKey);
     }
 }

@@ -1,8 +1,8 @@
 package com.example.evm.autoconfigure;
 
-import java.util.List;
-
 import com.example.evm.core.EvmClient;
+import com.example.evm.core.FailoverHttpService;
+import com.example.evm.core.UsdcDepositWatcher;
 import com.example.evm.core.UsdcService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -10,15 +10,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.util.StringUtils;
 import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
-import org.web3j.protocol.http.HttpService;
 
 /**
- * Auto-configures a web3j {@link Web3j} client, optional wallet
- * {@link Credentials}, {@link EvmClient} and {@link UsdcService}.
+ * Auto-configures a web3j {@link Web3j} client with RPC failover, optional
+ * wallet {@link Credentials}, {@link EvmClient}, {@link UsdcService} and the
+ * {@link UsdcDepositWatcher}.
  *
  * <p>The configuration is active by default and can be switched off with
  * {@code web3.evm.enabled=false}.
@@ -29,10 +30,16 @@ import org.web3j.protocol.http.HttpService;
 @EnableConfigurationProperties(EvmProperties.class)
 public class EvmAutoConfiguration {
 
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean
+    public FailoverHttpService evmHttpService(EvmProperties properties) {
+        return new FailoverHttpService(properties.getRpcUrls(), properties.getRpcTimeout());
+    }
+
     @Bean
     @ConditionalOnMissingBean
-    public Web3j evmWeb3j(EvmProperties properties) {
-        return Web3j.build(new HttpService(primaryRpcUrl(properties)));
+    public Web3j evmWeb3j(FailoverHttpService evmHttpService) {
+        return Web3j.build(evmHttpService);
     }
 
     @Bean
@@ -60,14 +67,14 @@ public class EvmAutoConfiguration {
         return new UsdcService(web3j, evmClient, properties, credentials);
     }
 
-    private static String primaryRpcUrl(EvmProperties properties) {
-        List<String> rpcUrls = properties.getRpcUrls();
-        return rpcUrls.stream()
-                .filter(StringUtils::hasText)
-                .map(String::trim)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "'web3.evm.rpc-urls' must contain at least one JSON-RPC URL"));
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnProperty(prefix = "web3.evm", name = "deposits-enabled", havingValue = "true",
+            matchIfMissing = true)
+    public UsdcDepositWatcher usdcDepositWatcher(Web3j web3j, EvmClient evmClient, UsdcService usdcService,
+            EvmProperties properties, ApplicationEventPublisher eventPublisher,
+            ObjectProvider<Credentials> credentials) {
+        return new UsdcDepositWatcher(web3j, evmClient, usdcService, properties, eventPublisher, credentials);
     }
 
     private static String normalizePrivateKey(String privateKey) {

@@ -23,7 +23,9 @@ import org.web3j.utils.Convert.Unit;
  * Synchronous, exception-friendly facade over a web3j {@link Web3j} instance.
  *
  * <p>All methods block until the RPC call completes and throw {@link EvmException}
- * when the endpoint cannot be reached or reports an error.
+ * when every configured endpoint cannot be reached or reports an error. The
+ * underlying client rotates through the configured RPC URLs on timeouts and
+ * retryable HTTP errors.
  */
 public class EvmClient {
 

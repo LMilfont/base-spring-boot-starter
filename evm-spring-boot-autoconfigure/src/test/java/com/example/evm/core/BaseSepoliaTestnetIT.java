@@ -38,4 +38,21 @@ class BaseSepoliaTestnetIT {
             assertThat(usdc.balanceOf(ZERO_ADDRESS)).isNotNegative();
         });
     }
+
+    @Test
+    void failsOverFromAnUnreachableEndpointToBaseSepolia() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(EvmAutoConfiguration.class))
+                .withPropertyValues(
+                        "web3.evm.rpc-urls=http://127.0.0.1:1,https://sepolia.base.org",
+                        "web3.evm.rpc-timeout=2s")
+                .run((context) -> {
+                    EvmClient evm = context.getBean(EvmClient.class);
+                    FailoverHttpService service = context.getBean(FailoverHttpService.class);
+
+                    evm.verifyChainId();
+                    assertThat(evm.chainId()).isEqualTo(BigInteger.valueOf(84532L));
+                    assertThat(service.currentUrl()).isEqualTo("https://sepolia.base.org");
+                });
+    }
 }

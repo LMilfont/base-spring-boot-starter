@@ -1,5 +1,7 @@
 package com.example.evm.autoconfigure;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,7 +16,12 @@ class EvmPropertiesTest {
         assertThat(properties.getNetworkName()).isEqualTo("base-sepolia");
         assertThat(properties.getChainId()).isEqualTo(84532L);
         assertThat(properties.getRpcUrls()).containsExactly("https://sepolia.base.org");
+        assertThat(properties.getRpcTimeout()).isEqualTo(Duration.ofSeconds(5));
         assertThat(properties.getConfirmationsRequired()).isEqualTo(2);
+        assertThat(properties.isDepositsEnabled()).isTrue();
+        assertThat(properties.getDepositPollInterval()).isEqualTo(Duration.ofSeconds(5));
+        assertThat(properties.getDepositWatchAddress()).isNull();
+        assertThat(properties.getDepositStartBlock()).isNull();
         assertThat(properties.getUsdcContractAddress()).isEqualTo("0x036CbD53842c5426634e7929541eC2318f3dCF7e");
         assertThat(properties.getWalletPrivateKey()).isNull();
     }
