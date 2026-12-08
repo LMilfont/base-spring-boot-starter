@@ -13,10 +13,7 @@ import com.example.evm.autoconfigure.EvmProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.ApplicationEventPublisher;
-import org.web3j.crypto.Credentials;
 import org.web3j.protocol.Web3j;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,7 +41,8 @@ class UsdcDepositWatcherTest {
             try {
                 EvmProperties properties = watcherProperties(server.url());
                 EvmClient evmClient = new EvmClient(web3j, properties);
-                UsdcService usdcService = new UsdcService(web3j, evmClient, properties, credentialsProvider());
+                UsdcService usdcService = new UsdcService(web3j, evmClient, properties,
+                        (EvmTransactionSigner) null);
                 CountDownLatch delivered = new CountDownLatch(1);
                 AtomicReference<UsdcDepositConfirmedEvent> received = new AtomicReference<>();
                 ApplicationEventPublisher publisher = event -> {
@@ -54,7 +52,7 @@ class UsdcDepositWatcherTest {
                     }
                 };
                 watcher = new UsdcDepositWatcher(web3j, evmClient, usdcService, properties, publisher,
-                        credentialsProvider());
+                        (EvmTransactionSigner) null);
                 watcher.start();
 
                 assertThat(delivered.await(5, TimeUnit.SECONDS)).isTrue();
@@ -90,11 +88,12 @@ class UsdcDepositWatcherTest {
             try {
                 EvmProperties properties = watcherProperties(server.url());
                 EvmClient evmClient = new EvmClient(web3j, properties);
-                UsdcService usdcService = new UsdcService(web3j, evmClient, properties, credentialsProvider());
+                UsdcService usdcService = new UsdcService(web3j, evmClient, properties,
+                        (EvmTransactionSigner) null);
                 CountDownLatch delivered = new CountDownLatch(1);
                 ApplicationEventPublisher publisher = event -> delivered.countDown();
                 watcher = new UsdcDepositWatcher(web3j, evmClient, usdcService, properties, publisher,
-                        credentialsProvider());
+                        (EvmTransactionSigner) null);
                 watcher.start();
 
                 assertThat(delivered.await(700, TimeUnit.MILLISECONDS)).isFalse();
@@ -118,10 +117,6 @@ class UsdcDepositWatcherTest {
         properties.setDepositWatchAddress(WATCH_ADDRESS);
         properties.setDepositStartBlock(20L);
         return properties;
-    }
-
-    private static ObjectProvider<Credentials> credentialsProvider() {
-        return new StaticListableBeanFactory().getBeanProvider(Credentials.class);
     }
 
     private static RpcTestServer transferServer(String recipient, AtomicInteger logRequests) throws Exception {

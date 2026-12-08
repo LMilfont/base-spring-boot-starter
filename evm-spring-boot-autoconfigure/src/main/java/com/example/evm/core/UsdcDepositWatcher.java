@@ -59,7 +59,7 @@ public class UsdcDepositWatcher implements SmartLifecycle {
 
     private final ApplicationEventPublisher eventPublisher;
 
-    private final ObjectProvider<Credentials> credentials;
+    private final EvmTransactionSigner signer;
 
     private final Set<String> deliveredKeys = ConcurrentHashMap.newKeySet();
 
@@ -71,13 +71,23 @@ public class UsdcDepositWatcher implements SmartLifecycle {
 
     public UsdcDepositWatcher(Web3j web3j, EvmClient evmClient, UsdcService usdcService,
             EvmProperties properties, ApplicationEventPublisher eventPublisher,
-            ObjectProvider<Credentials> credentials) {
+            EvmTransactionSigner signer) {
         this.web3j = web3j;
         this.evmClient = evmClient;
         this.usdcService = usdcService;
         this.properties = properties;
         this.eventPublisher = eventPublisher;
-        this.credentials = credentials;
+        this.signer = signer;
+    }
+
+    /**
+     * @deprecated inject an {@link EvmTransactionSigner} instead
+     */
+    @Deprecated
+    public UsdcDepositWatcher(Web3j web3j, EvmClient evmClient, UsdcService usdcService,
+            EvmProperties properties, ApplicationEventPublisher eventPublisher,
+            ObjectProvider<Credentials> credentials) {
+        this(web3j, evmClient, usdcService, properties, eventPublisher, adaptCredentials(credentials));
     }
 
     @Override
@@ -86,7 +96,8 @@ public class UsdcDepositWatcher implements SmartLifecycle {
             String watchAddress = resolveWatchAddress();
             if (watchAddress == null) {
                 log.debug("USDC deposit watcher is idle: configure 'web3.evm.wallet-private-key' "
-                        + "or 'web3.evm.deposit-watch-address' to enable it");
+                        + "or 'web3.evm.deposit-watch-address', or provide an EvmTransactionSigner bean, "
+                        + "to enable it");
                 return;
             }
             if (!watchAddress.matches("0x[0-9a-fA-F]{40}")) {
@@ -252,8 +263,13 @@ public class UsdcDepositWatcher implements SmartLifecycle {
         if (StringUtils.hasText(this.properties.getDepositWatchAddress())) {
             return this.properties.getDepositWatchAddress().trim();
         }
-        Credentials signer = this.credentials.getIfAvailable();
-        return (signer != null) ? signer.getAddress() : null;
+        EvmTransactionSigner currentSigner = this.signer;
+        return (currentSigner != null) ? currentSigner.getAddress() : null;
+    }
+
+    private static EvmTransactionSigner adaptCredentials(ObjectProvider<Credentials> credentials) {
+        Credentials signer = credentials.getIfAvailable();
+        return (signer != null) ? new LocalPrivateKeyTransactionSigner(signer) : null;
     }
 
     private void pause() throws InterruptedException {

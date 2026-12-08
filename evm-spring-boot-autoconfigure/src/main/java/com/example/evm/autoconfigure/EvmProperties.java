@@ -96,7 +96,8 @@ public class EvmProperties {
     /**
      * Hex-encoded private key of the wallet used to sign transactions.
      * Environment variable: WEB3_EVM_WALLET_PRIVATE_KEY.
-     * When absent the client is read-only.
+     * When absent the client is read-only unless the application provides an
+     * EvmTransactionSigner bean.
      */
     private String walletPrivateKey;
 

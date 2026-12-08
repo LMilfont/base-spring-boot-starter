@@ -10,8 +10,6 @@ import com.example.evm.autoconfigure.EvmProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.web3j.abi.FunctionEncoder;
 import org.web3j.abi.datatypes.Address;
 import org.web3j.abi.datatypes.Function;
@@ -105,13 +103,7 @@ class UsdcServiceTest {
             properties.setBuilderCode(builderCode);
         }
         EvmClient evmClient = new EvmClient(web3j, properties);
-        return new UsdcService(web3j, evmClient, properties, credentialsProvider(signer));
-    }
-
-    private static ObjectProvider<Credentials> credentialsProvider(Credentials signer) {
-        StaticListableBeanFactory factory = new StaticListableBeanFactory();
-        factory.addBean("credentials", signer);
-        return factory.getBeanProvider(Credentials.class);
+        return new UsdcService(web3j, evmClient, properties, new LocalPrivateKeyTransactionSigner(signer));
     }
 
     private static String decodedData(AtomicReference<String> signedTransaction) {

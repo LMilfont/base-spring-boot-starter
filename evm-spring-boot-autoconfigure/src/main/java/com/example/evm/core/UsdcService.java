@@ -15,24 +15,22 @@ import org.web3j.abi.datatypes.Function;
 import org.web3j.abi.datatypes.Type;
 import org.web3j.abi.datatypes.generated.Uint256;
 import org.web3j.crypto.Credentials;
-import org.web3j.crypto.RawTransaction;
-import org.web3j.crypto.TransactionEncoder;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.request.Transaction;
 import org.web3j.protocol.core.methods.response.EthCall;
 import org.web3j.protocol.core.methods.response.EthEstimateGas;
-import org.web3j.protocol.core.methods.response.EthSendTransaction;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
-import org.web3j.utils.Numeric;
 
 /**
  * Read and write access to the configured USDC ERC-20 contract.
  *
- * <p>Balance queries work without a wallet. Sending a transfer requires the
- * {@code web3.evm.wallet-private-key} property to be present. Transfer calldata
- * is attributed with {@code web3.evm.builder-code} following ERC-8021 unless
- * the builder code is blank.
+ * <p>Balance queries work without a signer. Sending a transfer requires an
+ * {@link EvmTransactionSigner} bean, which is auto-configured from
+ * {@code web3.evm.wallet-private-key} or supplied by the application (for
+ * example to sign with AWS KMS, Google Cloud KMS or HashiCorp Vault). Transfer
+ * calldata is attributed with {@code web3.evm.builder-code} following ERC-8021
+ * unless the builder code is blank.
  */
 public class UsdcService {
 
@@ -48,16 +46,25 @@ public class UsdcService {
 
     private final EvmProperties properties;
 
-    private final ObjectProvider<Credentials> credentials;
+    private final EvmTransactionSigner signer;
 
     private volatile Integer tokenDecimals;
 
     public UsdcService(Web3j web3j, EvmClient evmClient, EvmProperties properties,
-            ObjectProvider<Credentials> credentials) {
+            EvmTransactionSigner signer) {
         this.web3j = web3j;
         this.evmClient = evmClient;
         this.properties = properties;
-        this.credentials = credentials;
+        this.signer = signer;
+    }
+
+    /**
+     * @deprecated inject an {@link EvmTransactionSigner} instead
+     */
+    @Deprecated
+    public UsdcService(Web3j web3j, EvmClient evmClient, EvmProperties properties,
+            ObjectProvider<Credentials> credentials) {
+        this(web3j, evmClient, properties, adaptCredentials(credentials));
     }
 
     /**
@@ -100,14 +107,15 @@ public class UsdcService {
      * The transaction calldata carries the configured Base Builder Code as an
      * ERC-8021 suffix.
      * @return the successful transaction receipt
-     * @throws IllegalStateException when no wallet private key is configured
+     * @throws IllegalStateException when no signer is configured
      * @throws EvmException when the node rejects the transaction or it reverts
      */
     public TransactionReceipt transfer(String recipient, BigDecimal amount) {
-        Credentials signer = this.credentials.getIfAvailable();
+        EvmTransactionSigner signer = this.signer;
         if (signer == null) {
             throw new IllegalStateException("Cannot transfer USDC: set 'web3.evm.wallet-private-key' "
-                    + "(environment variable WEB3_EVM_WALLET_PRIVATE_KEY) to configure a signer");
+                    + "(environment variable WEB3_EVM_WALLET_PRIVATE_KEY) or provide an "
+                    + "EvmTransactionSigner bean");
         }
         requireAddress(recipient, "recipient");
         if (amount == null || amount.signum() <= 0) {
@@ -131,33 +139,26 @@ public class UsdcService {
         return sendContractTransaction(signer, data);
     }
 
-    private TransactionReceipt sendContractTransaction(Credentials signer, String data) {
+    private TransactionReceipt sendContractTransaction(EvmTransactionSigner signer, String data) {
         String from = signer.getAddress();
         String contract = contractAddress();
         BigInteger nonce = this.evmClient.transactionCount(from);
         BigInteger gasPrice = this.evmClient.gasPrice();
         BigInteger gasLimit = estimateGas(from, contract, data);
 
-        RawTransaction rawTransaction = RawTransaction.createTransaction(
+        EvmTransactionRequest transaction = EvmTransactionRequest.legacy(this.properties.getChainId(),
                 nonce, gasPrice, gasLimit, contract, BigInteger.ZERO, data);
-        String signedTransaction = Numeric.toHexString(TransactionEncoder.signMessage(rawTransaction,
-                this.properties.getChainId(), signer));
-
-        EthSendTransaction response;
-        try {
-            response = RpcSupport.requireSuccess(this.web3j.ethSendRawTransaction(signedTransaction).send(),
-                    "submit the USDC transfer");
-        }
-        catch (IOException ex) {
-            throw new EvmException("Unable to submit the USDC transfer", ex);
-        }
-
-        String transactionHash = response.getTransactionHash();
+        String transactionHash = signer.sendTransaction(this.web3j, transaction);
         TransactionReceipt receipt = this.evmClient.awaitReceipt(transactionHash);
         if (!receipt.isStatusOK()) {
             throw new EvmException("USDC transfer reverted in transaction " + transactionHash);
         }
         return receipt;
+    }
+
+    private static EvmTransactionSigner adaptCredentials(ObjectProvider<Credentials> credentials) {
+        Credentials signer = credentials.getIfAvailable();
+        return (signer != null) ? new LocalPrivateKeyTransactionSigner(signer) : null;
     }
 
     private BigInteger estimateGas(String from, String contract, String data) {

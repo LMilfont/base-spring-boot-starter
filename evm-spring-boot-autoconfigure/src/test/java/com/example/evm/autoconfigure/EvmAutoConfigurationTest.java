@@ -4,12 +4,18 @@ import java.security.GeneralSecurityException;
 import java.time.Duration;
 
 import com.example.evm.core.EvmClient;
+import com.example.evm.core.EvmTransactionRequest;
+import com.example.evm.core.EvmTransactionSigner;
 import com.example.evm.core.FailoverHttpService;
+import com.example.evm.core.LocalPrivateKeyTransactionSigner;
 import com.example.evm.core.UsdcDepositWatcher;
 import com.example.evm.core.UsdcService;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.web3j.crypto.Credentials;
 import org.web3j.crypto.Keys;
 import org.web3j.protocol.Web3j;
@@ -32,6 +38,7 @@ class EvmAutoConfigurationTest {
             assertThat(context).hasSingleBean(UsdcService.class);
             assertThat(context).hasSingleBean(UsdcDepositWatcher.class);
             assertThat(context).doesNotHaveBean(Credentials.class);
+            assertThat(context).doesNotHaveBean(EvmTransactionSigner.class);
             assertThat(context.getBean(EvmProperties.class).getChainId()).isEqualTo(84532L);
         });
     }
@@ -56,8 +63,42 @@ class EvmAutoConfigurationTest {
                     assertThat(properties.getConfirmationsRequired()).isEqualTo(5);
                     assertThat(properties.getRpcTimeout()).isEqualTo(Duration.ofSeconds(3));
                     assertThat(context).hasSingleBean(Credentials.class);
-                    assertThat(context.getBean(Credentials.class).getAddress()).startsWith("0x");
+                    assertThat(context).hasSingleBean(EvmTransactionSigner.class);
+                    assertThat(context.getBean(EvmTransactionSigner.class))
+                            .isInstanceOf(LocalPrivateKeyTransactionSigner.class);
+                    assertThat(context.getBean(EvmTransactionSigner.class).getAddress())
+                            .isEqualTo(context.getBean(Credentials.class).getAddress())
+                            .startsWith("0x");
                 });
+    }
+
+    @Test
+    void customSignerBeanOverridesTheLocalPrivateKeySigner() {
+        String privateKey = generatePrivateKey();
+        this.contextRunner
+                .withPropertyValues("web3.evm.wallet-private-key=" + privateKey)
+                .withUserConfiguration(CustomSignerConfiguration.class)
+                .run((context) -> {
+                    assertThat(context).hasSingleBean(EvmTransactionSigner.class);
+                    EvmTransactionSigner signer = context.getBean(EvmTransactionSigner.class);
+                    assertThat(signer).isInstanceOf(CustomSigner.class);
+                    assertThat(signer.getAddress()).isEqualTo(CustomSigner.ADDRESS);
+                    assertThat(context).hasSingleBean(UsdcService.class);
+                });
+    }
+
+    @Test
+    void adaptsALegacyCredentialsBeanWhenNoWalletKeyIsSet() throws GeneralSecurityException {
+        Credentials credentials = Credentials.create(Keys.createEcKeyPair());
+        StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
+        beanFactory.addBean("credentials", credentials);
+
+        EvmTransactionSigner signer = EvmAutoConfiguration.resolveSigner(
+                beanFactory.getBeanProvider(EvmTransactionSigner.class),
+                beanFactory.getBeanProvider(Credentials.class));
+
+        assertThat(signer).isInstanceOf(LocalPrivateKeyTransactionSigner.class);
+        assertThat(signer.getAddress()).isEqualTo(credentials.getAddress());
     }
 
     @Test
@@ -68,7 +109,32 @@ class EvmAutoConfigurationTest {
             assertThat(context).doesNotHaveBean(EvmClient.class);
             assertThat(context).doesNotHaveBean(UsdcService.class);
             assertThat(context).doesNotHaveBean(UsdcDepositWatcher.class);
+            assertThat(context).doesNotHaveBean(EvmTransactionSigner.class);
         });
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class CustomSignerConfiguration {
+
+        @Bean
+        EvmTransactionSigner customSigner() {
+            return new CustomSigner();
+        }
+    }
+
+    static class CustomSigner implements EvmTransactionSigner {
+
+        static final String ADDRESS = "0x1111111111111111111111111111111111111111";
+
+        @Override
+        public String getAddress() {
+            return ADDRESS;
+        }
+
+        @Override
+        public String signTransaction(EvmTransactionRequest transaction) {
+            return "0x";
+        }
     }
 
     private static String generatePrivateKey() {

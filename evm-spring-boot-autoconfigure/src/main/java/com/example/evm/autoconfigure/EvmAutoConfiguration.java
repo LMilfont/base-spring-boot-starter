@@ -1,7 +1,9 @@
 package com.example.evm.autoconfigure;
 
 import com.example.evm.core.EvmClient;
+import com.example.evm.core.EvmTransactionSigner;
 import com.example.evm.core.FailoverHttpService;
+import com.example.evm.core.LocalPrivateKeyTransactionSigner;
 import com.example.evm.core.UsdcDepositWatcher;
 import com.example.evm.core.UsdcService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -18,8 +20,8 @@ import org.web3j.protocol.Web3j;
 
 /**
  * Auto-configures a web3j {@link Web3j} client with RPC failover, optional
- * wallet {@link Credentials}, {@link EvmClient}, {@link UsdcService} and the
- * {@link UsdcDepositWatcher}.
+ * wallet {@link Credentials}, a pluggable {@link EvmTransactionSigner},
+ * {@link EvmClient}, {@link UsdcService} and the {@link UsdcDepositWatcher}.
  *
  * <p>The configuration is active by default and can be switched off with
  * {@code web3.evm.enabled=false}.
@@ -56,6 +58,13 @@ public class EvmAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    @ConditionalOnProperty(prefix = "web3.evm", name = "wallet-private-key")
+    public EvmTransactionSigner evmTransactionSigner(Credentials credentials) {
+        return new LocalPrivateKeyTransactionSigner(credentials);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
     public EvmClient evmClient(Web3j web3j, EvmProperties properties) {
         return new EvmClient(web3j, properties);
     }
@@ -63,8 +72,8 @@ public class EvmAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public UsdcService usdcService(Web3j web3j, EvmClient evmClient, EvmProperties properties,
-            ObjectProvider<Credentials> credentials) {
-        return new UsdcService(web3j, evmClient, properties, credentials);
+            ObjectProvider<EvmTransactionSigner> signer, ObjectProvider<Credentials> credentials) {
+        return new UsdcService(web3j, evmClient, properties, resolveSigner(signer, credentials));
     }
 
     @Bean
@@ -73,8 +82,19 @@ public class EvmAutoConfiguration {
             matchIfMissing = true)
     public UsdcDepositWatcher usdcDepositWatcher(Web3j web3j, EvmClient evmClient, UsdcService usdcService,
             EvmProperties properties, ApplicationEventPublisher eventPublisher,
+            ObjectProvider<EvmTransactionSigner> signer, ObjectProvider<Credentials> credentials) {
+        return new UsdcDepositWatcher(web3j, evmClient, usdcService, properties, eventPublisher,
+                resolveSigner(signer, credentials));
+    }
+
+    static EvmTransactionSigner resolveSigner(ObjectProvider<EvmTransactionSigner> signer,
             ObjectProvider<Credentials> credentials) {
-        return new UsdcDepositWatcher(web3j, evmClient, usdcService, properties, eventPublisher, credentials);
+        EvmTransactionSigner availableSigner = signer.getIfAvailable();
+        if (availableSigner != null) {
+            return availableSigner;
+        }
+        Credentials legacyCredentials = credentials.getIfAvailable();
+        return (legacyCredentials != null) ? new LocalPrivateKeyTransactionSigner(legacyCredentials) : null;
     }
 
     private static String normalizePrivateKey(String privateKey) {

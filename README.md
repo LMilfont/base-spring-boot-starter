@@ -14,12 +14,14 @@ What it adds on top of a plain web3j client:
   endpoint at `/actuator/health`.
 - **USDC deposit events**: watches incoming `Transfer` logs on a virtual thread
   and publishes a Spring event once the transfer is confirmed.
+- **Pluggable signing**: `EvmTransactionSigner` with a local private-key default
+  and support for enterprise KMS/HSM signers without adding cloud SDKs.
 
 ## Modules
 
 | Module                          | Description                                                                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService`, `FailoverHttpService`, `EvmHealthIndicator`, `UsdcDepositWatcher` and the auto-configuration imports file. |
+| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService`, `FailoverHttpService`, `EvmTransactionSigner`, `LocalPrivateKeyTransactionSigner`, `EvmHealthIndicator`, `UsdcDepositWatcher` and the auto-configuration imports file. |
 | `base-spring-boot-starter`      | Empty starter that aggregates the auto-configuration module, web3j and Spring Boot. This is the only dependency applications need.                                             |
 | `evm-spring-boot-sample`        | Executable REST API that prints a startup report, serves balance/transfer endpoints and logs confirmed USDC deposits.                                                          |
 
@@ -69,7 +71,7 @@ environment variables through Spring Boot's relaxed binding.
 | `web3.evm.confirmations-required` | `WEB3_EVM_CONFIRMATIONS_REQUIRED` | `2`                                          |
 | `web3.evm.usdc-contract-address`  | `WEB3_EVM_USDC_CONTRACT_ADDRESS`  | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
 | `web3.evm.builder-code`           | `WEB3_EVM_BUILDER_CODE`           | `bc_i6e6kxyz`                                |
-| `web3.evm.wallet-private-key`     | `WEB3_EVM_WALLET_PRIVATE_KEY`     | none (read-only mode)                        |
+| `web3.evm.wallet-private-key`     | `WEB3_EVM_WALLET_PRIVATE_KEY`     | none (read-only unless a custom signer)      |
 | `web3.evm.deposits-enabled`       | `WEB3_EVM_DEPOSITS_ENABLED`       | `true`                                       |
 | `web3.evm.deposit-poll-interval`  | `WEB3_EVM_DEPOSIT_POLL_INTERVAL`  | `5s`                                         |
 | `web3.evm.deposit-watch-address`  | `WEB3_EVM_DEPOSIT_WATCH_ADDRESS`  | wallet address when configured               |
@@ -117,6 +119,9 @@ so they can be replaced:
   timeout and HTTP-status failover
 - `Web3j` (`evmWeb3j`): web3j client backed by the failover service
 - `Credentials` (`evmCredentials`), only when a wallet private key is configured
+- `EvmTransactionSigner` (`evmTransactionSigner`), only when a wallet private key
+  is configured; defaults to `LocalPrivateKeyTransactionSigner` and backs off
+  when the application defines its own signer
 - `EvmClient` (`evmClient`): chain id, block number, balances, nonce, gas price
   and confirmation-aware receipt waiting
 - `UsdcService` (`usdcService`): USDC balance queries and transfers
@@ -124,6 +129,46 @@ so they can be replaced:
   enabled by default with `web3.evm.deposits-enabled=true`
 - `EvmHealthIndicator` (`evmHealthIndicator`), only when Actuator is on the
   classpath
+
+## Custom Signers: AWS KMS, GCP KMS & HashiCorp Vault
+
+`UsdcService` signs through the `EvmTransactionSigner` bean, so the private key
+never has to live in the application. When `web3.evm.wallet-private-key` is set,
+the starter registers a `LocalPrivateKeyTransactionSigner`. Define your own
+`EvmTransactionSigner` bean to sign with AWS KMS, Google Cloud KMS, HashiCorp
+Vault Transit or an HSM; the default backs off cleanly and no cloud SDK is added
+to the starter:
+
+```java
+@Configuration
+class KmsSignerConfiguration {
+
+    @Bean
+    EvmTransactionSigner evmTransactionSigner(KmsClient kms) {
+        return new KmsTransactionSigner(kms);
+    }
+}
+
+final class KmsTransactionSigner implements EvmTransactionSigner {
+
+    @Override
+    public String getAddress() {
+        return "0x..."; // derived from the KMS/HSM public key
+    }
+
+    @Override
+    public String signTransaction(EvmTransactionRequest transaction) {
+        // Build the legacy or EIP-1559 payload from the request and hash it.
+        byte[] signature = kms.sign(unsignedPayloadHash(transaction));
+        return encodeSignedTransaction(transaction, signature);
+    }
+}
+```
+
+The signer address is also used by the USDC deposit watcher and reported as
+`signerAddress` by Actuator health. Override
+`sendTransaction(Web3j, EvmTransactionRequest)` when broadcasting must also go
+through the custody provider instead of the configured RPC endpoints.
 
 ## RPC failover
 
@@ -136,12 +181,14 @@ JSON-RPC errors, such as 401 or 404, fail immediately because they usually
 indicate a configuration problem that affects every endpoint.
 
 With Actuator on the classpath, `GET /actuator/health` reports the network, chain
-id, latest block, active `rpcUrl` and number of configured endpoints.
+id, latest block, active `rpcUrl`, number of configured endpoints and, when a
+signer is available, its `signerAddress`.
 
 ## USDC deposit events
 
-When a wallet private key or `web3.evm.deposit-watch-address` is configured, the
-starter scans USDC `Transfer` logs for incoming transfers to that address using
+When a wallet private key, an `EvmTransactionSigner` bean or
+`web3.evm.deposit-watch-address` is configured, the starter scans USDC `Transfer`
+logs for incoming transfers to that address using
 `eth_getLogs`. A `UsdcDepositConfirmedEvent` is published only after the transfer
 reaches `web3.evm.confirmations-required` confirmations:
 
@@ -205,7 +252,7 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application. The `v1.1.1` release is available through
+Add the starter to an application. The `v1.2.0` release is available through
 [JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
@@ -219,7 +266,7 @@ Add the starter to an application. The `v1.1.1` release is available through
 <dependency>
     <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>v1.1.1</version>
+    <version>v1.2.0</version>
 </dependency>
 ```
 
@@ -292,7 +339,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.1.1.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.2.0.jar
 ```
 
 ## Security notes

@@ -5,6 +5,7 @@ import java.math.BigInteger;
 
 import com.example.evm.autoconfigure.EvmProperties;
 import com.example.evm.core.EvmClient;
+import com.example.evm.core.EvmTransactionSigner;
 import com.example.evm.core.UsdcService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.util.StringUtils;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.web3j.crypto.Credentials;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 /**
@@ -28,14 +28,14 @@ public class EvmSampleController {
 
     private final EvmProperties properties;
 
-    private final ObjectProvider<Credentials> credentials;
+    private final ObjectProvider<EvmTransactionSigner> signer;
 
     public EvmSampleController(EvmClient evmClient, UsdcService usdcService, EvmProperties properties,
-            ObjectProvider<Credentials> credentials) {
+            ObjectProvider<EvmTransactionSigner> signer) {
         this.evmClient = evmClient;
         this.usdcService = usdcService;
         this.properties = properties;
-        this.credentials = credentials;
+        this.signer = signer;
     }
 
     @GetMapping("/balance")
@@ -59,12 +59,12 @@ public class EvmSampleController {
     }
 
     private String walletAddress() {
-        Credentials signer = this.credentials.getIfAvailable();
-        if (signer == null) {
-            throw new IllegalStateException(
-                    "No wallet configured: pass ?address=0x... or set WEB3_EVM_WALLET_PRIVATE_KEY");
+        EvmTransactionSigner currentSigner = this.signer.getIfAvailable();
+        if (currentSigner == null) {
+            throw new IllegalStateException("No wallet configured: pass ?address=0x... or set "
+                    + "WEB3_EVM_WALLET_PRIVATE_KEY, or register an EvmTransactionSigner bean");
         }
-        return signer.getAddress();
+        return currentSigner.getAddress();
     }
 
     public record BalanceResponse(String address, String network, long chainId, BigDecimal nativeBalance,

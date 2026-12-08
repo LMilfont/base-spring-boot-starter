@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EvmHealthIndicatorTest {
 
+    private static final String SIGNER_ADDRESS = "0x1111111111111111111111111111111111111111";
+
     @Test
     void reportsUpWithNetworkAndEndpointDetails() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
@@ -32,7 +34,7 @@ class EvmHealthIndicatorTest {
             try {
                 EvmProperties properties = properties(server.url());
                 EvmHealthIndicator indicator = new EvmHealthIndicator(new EvmClient(web3j, properties),
-                        properties, service);
+                        properties, service, signer());
 
                 Health health = indicator.health();
 
@@ -40,7 +42,8 @@ class EvmHealthIndicatorTest {
                 assertThat(health.getDetails()).containsEntry("network", "base-sepolia")
                         .containsEntry("chainId", 84532L)
                         .containsEntry("rpcUrl", server.url())
-                        .containsEntry("rpcEndpoints", 1);
+                        .containsEntry("rpcEndpoints", 1)
+                        .containsEntry("signerAddress", SIGNER_ADDRESS);
                 assertThat((BigInteger) health.getDetails().get("latestBlock"))
                         .isEqualTo(BigInteger.valueOf(100L));
             }
@@ -70,6 +73,21 @@ class EvmHealthIndicatorTest {
                 web3j.shutdown();
             }
         }
+    }
+
+    private static EvmTransactionSigner signer() {
+        return new EvmTransactionSigner() {
+
+            @Override
+            public String getAddress() {
+                return SIGNER_ADDRESS;
+            }
+
+            @Override
+            public String signTransaction(EvmTransactionRequest transaction) {
+                throw new UnsupportedOperationException("Not used by the health indicator");
+            }
+        };
     }
 
     private static EvmProperties properties(String rpcUrl) {
