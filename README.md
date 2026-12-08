@@ -296,7 +296,7 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application. The `v1.3.0` release is available through
+Add the starter to an application. The `v1.3.1` release is available through
 [JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
@@ -310,7 +310,7 @@ Add the starter to an application. The `v1.3.0` release is available through
 <dependency>
     <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>v1.3.0</version>
+    <version>v1.3.1</version>
 </dependency>
 ```
 
@@ -373,6 +373,12 @@ curl -X POST "http://localhost:8080/transfer/batch" \
 curl "http://localhost:8080/actuator/health"
 ```
 
+The sample also exposes interactive API documentation through Springdoc OpenAPI
+(added only to the sample module):
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- OpenAPI spec: http://localhost:8080/v3/api-docs
+
 Without a wallet the API is read-only: `GET /balance?address=...` works,
 `GET /balance`, `POST /transfer` and `POST /transfer/batch` return `409`, and
 deposit watching stays idle. To enable signing and deposit events:
@@ -388,7 +394,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.0.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.1.jar
 ```
 
 ## Security notes
