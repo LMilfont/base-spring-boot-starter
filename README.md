@@ -1,6 +1,6 @@
 # Base EVM Spring Boot Starter
 
-[![Maven CI](https://github.com/LMilfont/base-spring-boot-starter/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/LMilfont/base-spring-boot-starter/actions/workflows/maven.yml) [![JitPack](https://jitpack.io)](https://jitpack.io)
+[![Maven CI](https://github.com/LMilfont/base-spring-boot-starter/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/LMilfont/base-spring-boot-starter/actions/workflows/maven.yml) [![JitPack](https://jitpack.io/v/LMilfont/base-spring-boot-starter.svg)](https://jitpack.io/#LMilfont/base-spring-boot-starter)
 
 A clean, multi-module Maven project that provides a Spring Boot starter for EVM
 chains. It targets **Base Sepolia** by default, runs on **Java 21+**, uses
