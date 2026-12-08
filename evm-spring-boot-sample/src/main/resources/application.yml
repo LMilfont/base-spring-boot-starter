@@ -27,6 +27,10 @@ web3:
     confirmations-required: ${WEB3_EVM_CONFIRMATIONS_REQUIRED:2}
     usdc-contract-address: ${WEB3_EVM_USDC_CONTRACT_ADDRESS:0x036CbD53842c5426634e7929541eC2318f3dCF7e}
     builder-code: ${WEB3_EVM_BUILDER_CODE:bc_i6e6kxyz}
+    # Safe batch transfers: cap the number of items and reject expensive batches
+    # before signing. WEB3_EVM_MAX_BATCH_FEE_ETH is accepted as an alias.
+    max-batch-size: ${WEB3_EVM_MAX_BATCH_SIZE:50}
+    max-batch-gas-fee-eth: "${WEB3_EVM_MAX_BATCH_GAS_FEE_ETH:${WEB3_EVM_MAX_BATCH_FEE_ETH:0.01}}"
     # --- Base Mainnet (exemplo via variáveis de ambiente) ---
     # WEB3_EVM_NETWORK_NAME=base-mainnet
     # WEB3_EVM_CHAIN_ID=8453

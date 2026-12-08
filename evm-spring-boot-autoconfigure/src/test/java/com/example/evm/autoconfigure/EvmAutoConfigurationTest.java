@@ -53,6 +53,8 @@ class EvmAutoConfigurationTest {
                         "web3.evm.rpc-urls=https://mainnet.base.org,https://base.llamarpc.com",
                         "web3.evm.rpc-timeout=3s",
                         "web3.evm.confirmations-required=5",
+                        "web3.evm.max-batch-size=25",
+                        "web3.evm.max-batch-gas-fee-eth=0.05",
                         "web3.evm.wallet-private-key=" + privateKey)
                 .run((context) -> {
                     EvmProperties properties = context.getBean(EvmProperties.class);
@@ -62,6 +64,8 @@ class EvmAutoConfigurationTest {
                             .containsExactly("https://mainnet.base.org", "https://base.llamarpc.com");
                     assertThat(properties.getConfirmationsRequired()).isEqualTo(5);
                     assertThat(properties.getRpcTimeout()).isEqualTo(Duration.ofSeconds(3));
+                    assertThat(properties.getMaxBatchSize()).isEqualTo(25);
+                    assertThat(properties.getMaxBatchGasFeeEth()).isEqualByComparingTo("0.05");
                     assertThat(context).hasSingleBean(Credentials.class);
                     assertThat(context).hasSingleBean(EvmTransactionSigner.class);
                     assertThat(context.getBean(EvmTransactionSigner.class))
@@ -70,6 +74,23 @@ class EvmAutoConfigurationTest {
                             .isEqualTo(context.getBean(Credentials.class).getAddress())
                             .startsWith("0x");
                 });
+    }
+
+    @Test
+    void bindsTheShortBatchFeeAlias() {
+        this.contextRunner
+                .withPropertyValues("web3.evm.max-batch-fee-eth=0.02")
+                .run((context) -> assertThat(context.getBean(EvmProperties.class).getMaxBatchGasFeeEth())
+                        .isEqualByComparingTo("0.02"));
+    }
+
+    @Test
+    void canonicalBatchFeeWinsOverTheShortAlias() {
+        this.contextRunner
+                .withPropertyValues("web3.evm.max-batch-fee-eth=0.02",
+                        "web3.evm.max-batch-gas-fee-eth=0.03")
+                .run((context) -> assertThat(context.getBean(EvmProperties.class).getMaxBatchGasFeeEth())
+                        .isEqualByComparingTo("0.03"));
     }
 
     @Test

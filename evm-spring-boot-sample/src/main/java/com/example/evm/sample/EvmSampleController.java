@@ -2,11 +2,15 @@ package com.example.evm.sample;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.example.evm.autoconfigure.EvmProperties;
+import com.example.evm.core.BatchTransferResult;
 import com.example.evm.core.EvmClient;
 import com.example.evm.core.EvmTransactionSigner;
 import com.example.evm.core.UsdcService;
+import com.example.evm.core.UsdcTransferItem;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,6 +62,21 @@ public class EvmSampleController {
         return new TransferResponse(receipt.getTransactionHash(), receipt.getBlockNumber(), receipt.getStatus());
     }
 
+    @PostMapping("/transfer/batch")
+    public BatchTransferResponse batchTransfer(@RequestBody BatchTransferRequest request) {
+        if (request == null || request.transfers() == null) {
+            throw new IllegalArgumentException("A JSON body with a 'transfers' array is required");
+        }
+        List<UsdcTransferItem> items = new ArrayList<>(request.transfers().size());
+        for (TransferRequest transfer : request.transfers()) {
+            items.add((transfer != null) ? new UsdcTransferItem(transfer.to(), transfer.amount()) : null);
+        }
+        List<BatchTransferResultResponse> results = this.usdcService.batchTransfer(items).stream()
+                .map(BatchTransferResultResponse::from)
+                .toList();
+        return new BatchTransferResponse(results);
+    }
+
     private String walletAddress() {
         EvmTransactionSigner currentSigner = this.signer.getIfAvailable();
         if (currentSigner == null) {
@@ -75,5 +94,20 @@ public class EvmSampleController {
     }
 
     public record TransferResponse(String transactionHash, BigInteger blockNumber, String status) {
+    }
+
+    public record BatchTransferRequest(List<TransferRequest> transfers) {
+    }
+
+    public record BatchTransferResponse(List<BatchTransferResultResponse> results) {
+    }
+
+    public record BatchTransferResultResponse(String to, BigDecimal amount, String transactionHash,
+            BigInteger blockNumber, String status, boolean success, String error) {
+
+        static BatchTransferResultResponse from(BatchTransferResult result) {
+            return new BatchTransferResultResponse(result.recipient(), result.amount(), result.transactionHash(),
+                    result.blockNumber(), result.status(), result.success(), result.error());
+        }
     }
 }

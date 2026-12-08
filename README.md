@@ -16,14 +16,18 @@ What it adds on top of a plain web3j client:
   and publishes a Spring event once the transfer is confirmed.
 - **Pluggable signing**: `EvmTransactionSigner` with a local private-key default
   and support for enterprise KMS/HSM signers without adding cloud SDKs.
+- **Safe batch transfers**: `UsdcService.batchTransfer(...)` caps the batch size,
+  blocks expensive batches with a pre-flight gas-fee circuit breaker, verifies
+  the wallet can pay the gas, broadcasts with gap-free nonces, and confirms all
+  receipts concurrently on Java 21 virtual threads.
 
 ## Modules
 
 | Module                          | Description                                                                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService`, `FailoverHttpService`, `EvmTransactionSigner`, `LocalPrivateKeyTransactionSigner`, `EvmHealthIndicator`, `UsdcDepositWatcher` and the auto-configuration imports file. |
+| `evm-spring-boot-autoconfigure` | `EvmProperties`, `EvmAutoConfiguration`, `EvmClient`, `UsdcService`, `UsdcTransferItem`, `BatchTransferResult`, `FailoverHttpService`, `EvmTransactionSigner`, `LocalPrivateKeyTransactionSigner`, `EvmHealthIndicator`, `UsdcDepositWatcher` and the auto-configuration imports file. |
 | `base-spring-boot-starter`      | Empty starter that aggregates the auto-configuration module, web3j and Spring Boot. This is the only dependency applications need.                                             |
-| `evm-spring-boot-sample`        | Executable REST API that prints a startup report, serves balance/transfer endpoints and logs confirmed USDC deposits.                                                          |
+| `evm-spring-boot-sample`        | Executable REST API that prints a startup report, serves balance, transfer and batch-transfer endpoints and logs confirmed USDC deposits.                                     |
 
 ## Requirements
 
@@ -47,8 +51,10 @@ mvn test
 
 The default suite runs offline. It covers property defaults and binding,
 auto-configuration, RPC failover (HTTP 503, 429, timeout, 401), the Actuator
-health indicator and the deposit watcher. Failover, health and deposit tests
-use a real local JSON-RPC HTTP server instead of mocks.
+health indicator, the deposit watcher and batch transfers. Batch tests use a
+real local JSON-RPC HTTP server to verify the gas-fee circuit breaker, the batch
+size limit, gap-free nonce sequencing and per-item receipt aggregation without
+touching a network.
 
 A read-only integration profile adds live Base Sepolia checks, including failover
 from an unreachable endpoint to the public Base Sepolia RPC:
@@ -76,6 +82,8 @@ environment variables through Spring Boot's relaxed binding.
 | `web3.evm.deposit-poll-interval`  | `WEB3_EVM_DEPOSIT_POLL_INTERVAL`  | `5s`                                         |
 | `web3.evm.deposit-watch-address`  | `WEB3_EVM_DEPOSIT_WATCH_ADDRESS`  | wallet address when configured               |
 | `web3.evm.deposit-start-block`    | `WEB3_EVM_DEPOSIT_START_BLOCK`    | latest confirmed block at startup            |
+| `web3.evm.max-batch-size`         | `WEB3_EVM_MAX_BATCH_SIZE`         | `50`                                         |
+| `web3.evm.max-batch-gas-fee-eth`  | `WEB3_EVM_MAX_BATCH_GAS_FEE_ETH`  | `0.01` (`WEB3_EVM_MAX_BATCH_FEE_ETH` alias)  |
 
 `rpc-urls` is a list. In YAML:
 
@@ -107,6 +115,9 @@ attribution suffix (Base Builder Code). It defaults to `bc_i6e6kxyz`. Set it to
 an empty value (`WEB3_EVM_BUILDER_CODE=`) to disable attribution and send
 unmodified calldata.
 
+`web3.evm.max-batch-fee-eth` (`WEB3_EVM_MAX_BATCH_FEE_ETH`) is a short alias for
+`web3.evm.max-batch-gas-fee-eth`. The canonical property wins when both are set.
+
 The auto-configuration can be switched off entirely with
 `web3.evm.enabled=false` (`WEB3_EVM_ENABLED=false`).
 
@@ -124,7 +135,8 @@ so they can be replaced:
   when the application defines its own signer
 - `EvmClient` (`evmClient`): chain id, block number, balances, nonce, gas price
   and confirmation-aware receipt waiting
-- `UsdcService` (`usdcService`): USDC balance queries and transfers
+- `UsdcService` (`usdcService`): USDC balance queries, single transfers, safe
+  batch transfers and batch gas-fee estimation
 - `UsdcDepositWatcher` (`usdcDepositWatcher`): incoming USDC deposit watcher,
   enabled by default with `web3.evm.deposits-enabled=true`
 - `EvmHealthIndicator` (`evmHealthIndicator`), only when Actuator is on the
@@ -213,6 +225,38 @@ otherwise at the latest block that can already have the required confirmations,
 so a restart does not replay the whole chain. Event listeners run synchronously
 on the watcher virtual thread.
 
+## Safe batch USDC transfers
+
+`UsdcService.batchTransfer(List<UsdcTransferItem>)` sends several USDC transfers
+while enforcing production guardrails before anything is signed or broadcast:
+
+- `web3.evm.max-batch-size` (default `50`) caps how many items one call accepts.
+- `web3.evm.max-batch-gas-fee-eth` (default `0.01`) is a pre-flight circuit
+  breaker. The estimated total fee (`currentGasPrice * gasLimit * transferCount`)
+  is compared with this limit. On an L1 with expensive gas, a large batch fails
+  immediately with an `EvmException` that shows the estimated fee and the
+  configured maximum, instead of burning funds.
+- The sender native balance must cover the estimated total gas fee.
+- The pending nonce is fetched once and incremented locally for every item, so
+  transactions are broadcast with a gap-free nonce sequence even when an RPC
+  endpoint is rate limited.
+- Each transaction carries the configured ERC-8021 builder-code suffix, and all
+  receipts are awaited concurrently on Java 21 virtual threads. Every item
+  returns a `BatchTransferResult` with its hash, receipt, success flag and any
+  error.
+
+Use `estimateBatchGasFeeEth(int transferCount)` to preview the fee that the
+circuit breaker will check:
+
+```java
+List<BatchTransferResult> results = usdc.batchTransfer(List.of(
+        new UsdcTransferItem("0x1111111111111111111111111111111111111111", new BigDecimal("0.50")),
+        new UsdcTransferItem("0x2222222222222222222222222222222222222222", new BigDecimal("1.25"))));
+
+BigDecimal estimatedFee = usdc.estimateBatchGasFeeEth(results.size());
+boolean allConfirmed = results.stream().allMatch(BatchTransferResult::isSuccess);
+```
+
 ## Compatibility with Other EVM Chains (Etherlink, Arbitrum, Optimism)
 
 The starter is EVM-chain agnostic. The same artifact works on other EVM networks;
@@ -252,7 +296,7 @@ moving funds.
 
 ## Usage
 
-Add the starter to an application. The `v1.2.0` release is available through
+Add the starter to an application. The `v1.3.0` release is available through
 [JitPack](https://jitpack.io) while Maven Central coordinates are not published:
 
 ```xml
@@ -266,7 +310,7 @@ Add the starter to an application. The `v1.2.0` release is available through
 <dependency>
     <groupId>com.github.LMilfont.base-spring-boot-starter</groupId>
     <artifactId>base-spring-boot-starter</artifactId>
-    <version>v1.2.0</version>
+    <version>v1.3.0</version>
 </dependency>
 ```
 
@@ -320,13 +364,18 @@ curl -X POST "http://localhost:8080/transfer" \
   -H "Content-Type: application/json" \
   -d '{"to":"0x0000000000000000000000000000000000000000","amount":0.5}'
 
+# Send a safe batch (gas circuit breaker and nonce guards apply)
+curl -X POST "http://localhost:8080/transfer/batch" \
+  -H "Content-Type: application/json" \
+  -d '{"transfers":[{"to":"0x1111111111111111111111111111111111111111","amount":0.5},{"to":"0x2222222222222222222222222222222222222222","amount":1.25}]}'
+
 # Actuator health
 curl "http://localhost:8080/actuator/health"
 ```
 
 Without a wallet the API is read-only: `GET /balance?address=...` works,
-`GET /balance` and `POST /transfer` return `409`, and deposit watching stays
-idle. To enable signing and deposit events:
+`GET /balance`, `POST /transfer` and `POST /transfer/batch` return `409`, and
+deposit watching stays idle. To enable signing and deposit events:
 
 ```bash
 export WEB3_EVM_WALLET_PRIVATE_KEY=0x...
@@ -339,7 +388,7 @@ You can also run the packaged jar:
 
 ```bash
 mvn clean package
-java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.2.0.jar
+java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.0.jar
 ```
 
 ## Security notes
@@ -348,6 +397,8 @@ java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.2.0.jar
 - Prefer a secret manager or environment variables over committing a key.
 - Sending transactions verifies the node chain id against
   `web3.evm.chain-id` before broadcasting.
+- Batch transfers enforce `max-batch-size`, `max-batch-gas-fee-eth` and the
+  sender gas balance before any transaction is signed.
 
 ## About the Author
 

@@ -1,5 +1,6 @@
 package com.example.evm.autoconfigure;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "web3.evm")
 public class EvmProperties {
+
+    private static final BigDecimal DEFAULT_MAX_BATCH_GAS_FEE_ETH = new BigDecimal("0.01");
 
     /**
      * Whether the EVM auto-configuration is enabled.
@@ -100,6 +103,29 @@ public class EvmProperties {
      * EvmTransactionSigner bean.
      */
     private String walletPrivateKey;
+
+    /**
+     * Maximum number of transfers accepted by a single
+     * {@code UsdcService.batchTransfer} call.
+     * Environment variable: WEB3_EVM_MAX_BATCH_SIZE.
+     */
+    private int maxBatchSize = 50;
+
+    /**
+     * Pre-flight gas circuit breaker for batch transfers. A batch whose
+     * estimated total gas fee exceeds this amount of native coin (ETH) is
+     * rejected before anything is signed. This prevents an accidental run on an
+     * expensive L1 from spending a large amount on gas.
+     * Environment variable: WEB3_EVM_MAX_BATCH_GAS_FEE_ETH.
+     */
+    private BigDecimal maxBatchGasFeeEth;
+
+    /**
+     * Short alias for {@link #maxBatchGasFeeEth}, bound from
+     * {@code web3.evm.max-batch-fee-eth} / {@code WEB3_EVM_MAX_BATCH_FEE_ETH}.
+     * The canonical property wins when both are configured.
+     */
+    private BigDecimal maxBatchFeeEth;
 
     public boolean isEnabled() {
         return this.enabled;
@@ -205,16 +231,45 @@ public class EvmProperties {
         this.walletPrivateKey = walletPrivateKey;
     }
 
+    public int getMaxBatchSize() {
+        return this.maxBatchSize;
+    }
+
+    public void setMaxBatchSize(int maxBatchSize) {
+        this.maxBatchSize = maxBatchSize;
+    }
+
+    public BigDecimal getMaxBatchGasFeeEth() {
+        if (this.maxBatchGasFeeEth != null) {
+            return this.maxBatchGasFeeEth;
+        }
+        return (this.maxBatchFeeEth != null) ? this.maxBatchFeeEth : DEFAULT_MAX_BATCH_GAS_FEE_ETH;
+    }
+
+    public void setMaxBatchGasFeeEth(BigDecimal maxBatchGasFeeEth) {
+        this.maxBatchGasFeeEth = maxBatchGasFeeEth;
+    }
+
+    public BigDecimal getMaxBatchFeeEth() {
+        return this.maxBatchFeeEth;
+    }
+
+    public void setMaxBatchFeeEth(BigDecimal maxBatchFeeEth) {
+        this.maxBatchFeeEth = maxBatchFeeEth;
+    }
+
     @Override
     public String toString() {
         String redactedKey = (this.walletPrivateKey != null) ? "******" : "null";
         return ("EvmProperties{enabled=%s, networkName='%s', chainId=%d, rpcUrls=%s, "
                 + "rpcTimeout=%s, confirmationsRequired=%d, depositsEnabled=%s, "
                 + "depositPollInterval=%s, depositWatchAddress='%s', depositStartBlock=%s, "
-                + "usdcContractAddress='%s', builderCode='%s', walletPrivateKey=%s}")
+                + "usdcContractAddress='%s', builderCode='%s', walletPrivateKey=%s, "
+                + "maxBatchSize=%d, maxBatchGasFeeEth=%s}")
                 .formatted(this.enabled, this.networkName, this.chainId, this.rpcUrls,
                         this.rpcTimeout, this.confirmationsRequired, this.depositsEnabled,
                         this.depositPollInterval, this.depositWatchAddress, this.depositStartBlock,
-                        this.usdcContractAddress, this.builderCode, redactedKey);
+                        this.usdcContractAddress, this.builderCode, redactedKey,
+                        this.maxBatchSize, getMaxBatchGasFeeEth());
     }
 }
