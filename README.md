@@ -419,6 +419,14 @@ java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.1.jar
 - Batch transfers enforce `max-batch-size`, `max-batch-gas-fee-eth` and the
   sender gas balance before any transaction is signed.
 
+## Roadmap (Planned Extensions)
+
+Upcoming optional extension modules, designed to stay outside the core starter:
+
+- **Gas Fee Abstraction (CIP-64 & ERC-4337 Paymasters):** Native support in `EvmTransactionSigner` for Celo CIP-64 (`feeCurrency`) transactions (allowing enterprise backends to pay gas directly in USDC or USDT without holding native CELO) alongside ERC-4337 Paymaster adapters for Base and Etherlink.
+- **LATAM Fiat-to-Stablecoin Settlement Hooks (`PixProvider` SPI):** Pluggable `@ConditionalOnMissingBean` settlement orchestration connecting Brazilian instant payment rails (PIX / BR Code & PSP webhooks) to automated USDC / BRLm on-chain settlement with idempotency guards and gas circuit breakers.
+- **AI Agent Payment Guardrails (x402 / Spring AI):** Policy-enforced USDC micro-payment interceptors with daily spend caps and recipient allowlists for autonomous Spring AI agents.
+
 ## About the Author
 
 Created and maintained by **Luiz Milfont** ([GitHub](https://github.com/LMilfont) · [X/Twitter](https://x.com/luizmilfont)), a Senior Software Engineer with **25+ years of experience** designing enterprise Java/Spring Boot architectures and Web3 developer infrastructure.
