@@ -353,6 +353,8 @@ class TreasuryService {
 
 A companion React dashboard is available at https://github.com/LMilfont/base-treasury-ui.
 
+![Enterprise USDC Treasury UI](https://githubusercontent.com)
+
 Build and install the modules, then run the sample module:
 
 ```bash
