@@ -257,7 +257,7 @@ BigDecimal estimatedFee = usdc.estimateBatchGasFeeEth(results.size());
 boolean allConfirmed = results.stream().allMatch(BatchTransferResult::isSuccess);
 ```
 
-## Compatibility with Other EVM Chains (Etherlink, Arbitrum, Optimism)
+## Compatibility with Other EVM Chains (Etherlink, Celo, Arbitrum, Optimism)
 
 The starter is EVM-chain agnostic. The same artifact works on other EVM networks;
 only the four properties below change (or their environment-variable
@@ -270,6 +270,15 @@ web3.evm.network-name: etherlink
 web3.evm.chain-id: 42793
 web3.evm.rpc-urls: https://node.mainnet.etherlink.com
 web3.evm.usdc-contract-address: 0x796Ea11Fa2dD751eD01b53C372fFDB4AAa8f00F9
+```
+
+Celo mainnet:
+
+```yaml
+web3.evm.network-name: celo
+web3.evm.chain-id: 42220
+web3.evm.rpc-urls: https://celo.org
+web3.evm.usdc-contract-address: 0xcebA9300f2b948710d2653dD7B07f33A8B32118C
 ```
 
 Arbitrum One:
@@ -290,7 +299,7 @@ web3.evm.rpc-urls: https://mainnet.optimism.io
 web3.evm.usdc-contract-address: 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85
 ```
 
-The chain id and USDC `decimals` (6) for these three mainnet contracts were
+The chain id and USDC `decimals` (6) for these four mainnet contracts were
 verified on-chain. Always re-check the USDC address on the target network before
 moving funds.
 
@@ -341,6 +350,8 @@ class TreasuryService {
 ```
 
 ## Run the sample
+
+A companion React dashboard is available at https://github.com/LMilfont/base-treasury-ui.
 
 Build and install the modules, then run the sample module:
 
