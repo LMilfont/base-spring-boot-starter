@@ -353,7 +353,7 @@ class TreasuryService {
 
 A companion React dashboard is available at https://github.com/LMilfont/base-treasury-ui.
 
-![Enterprise USDC Treasury UI](https://githubusercontent.com)
+![Enterprise USDC Treasury UI](https://raw.githubusercontent.com/LMilfont/base-treasury-ui/main/docs/images/etherlink-dashboard.png)
 
 Build and install the modules, then run the sample module:
 
