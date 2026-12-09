@@ -6,6 +6,9 @@ A clean, multi-module Maven project that provides a Spring Boot starter for EVM
 chains. It targets **Base Sepolia** by default, runs on **Java 21+**, uses
 **Spring Boot 3.4** and the **web3j 4.12.2** engine.
 
+> **In plain English:** This open-source toolkit acts as a plug-and-play bridge that lets traditional banking and fintech systems send, batch-pay, and reconcile digital dollars (USDC) on modern blockchains in minutes—with built-in fee protection, automatic network failover, and bank-grade vault security.
+> Read the full [Non-Technical Executive Overview](docs/OVERVIEW.md) to see what this project does and who it is built for.
+
 What it adds on top of a plain web3j client:
 
 - **RPC failover**: rotates through `web3.evm.rpc-urls` on timeouts, HTTP 408,
