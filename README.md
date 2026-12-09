@@ -430,6 +430,7 @@ Upcoming optional extension modules, designed to stay outside the core starter:
 - **LATAM Fiat-to-Stablecoin Settlement Hooks (`PixProvider` SPI):** Pluggable `@ConditionalOnMissingBean` settlement orchestration connecting Brazilian instant payment rails (PIX / BR Code & PSP webhooks) to automated USDC / BRLm on-chain settlement with idempotency guards and gas circuit breakers.
 - **AI Agent Payment Guardrails (x402 / Spring AI):** Policy-enforced USDC micro-payment interceptors with daily spend caps and recipient allowlists for autonomous Spring AI agents.
 - **Post-Quantum Transaction Signing (ML-DSA-44 / ERC-4337):** Pluggable `EvmTransactionSigner` module supporting NIST FIPS 204 (ML-DSA-44) post-quantum signatures via ERC-4337 Smart Accounts across all EVM chains (Base, Etherlink, Celo, Avalanche), aligned with Tezos X / Etherlink quantum-ready standards.
+- **Enterprise Treasury Payout Workflows (Simulation Mode, Revenue Splits & Audit Exports):** Proven treasury payout patterns inspired by the author's production reward distribution system (TAPS): dry-run batch simulation (`dryRun`) for pre-execution ERP approval, proportional percentage-based revenue splitting (`distributeByShares` with exact 6-decimal USDC rounding), direct `.csv` batch ingestion, and exportable CSV/PDF audit receipts in the companion UI.
 
 ## About the Author
 
