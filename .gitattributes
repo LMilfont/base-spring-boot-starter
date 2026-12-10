@@ -7,6 +7,10 @@
 *.md text eol=lf
 *.config text eol=lf
 .gitignore text eol=lf
+.gitattributes text eol=lf
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+mvnw text eol=lf
 LICENSE text eol=lf
 
 *.jar binary

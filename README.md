@@ -365,8 +365,8 @@ mvn clean install
 mvn -pl evm-spring-boot-sample spring-boot:run
 ```
 
-The sample starts an HTTP API on port `8080` (override with `SERVER_PORT`) and
-keeps running:
+The sample starts an HTTP API on port `8080` (override with `PORT` or
+`SERVER_PORT`) and keeps running:
 
 ```bash
 # Native and USDC balance of an arbitrary address (read-only)
@@ -412,6 +412,33 @@ You can also run the packaged jar:
 mvn clean package
 java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.1.jar
 ```
+
+### Deploy the sample
+
+A multi-stage `Dockerfile` at the repository root builds the sample with Maven
+and runs it on a small JRE image tuned for 512 MB instances (Koyeb free tier or
+Cloud Run). Both platforms inject `PORT`; the container reads it automatically.
+
+```bash
+docker build -t evm-spring-boot-sample .
+docker run --rm -p 8080:8080 \
+  -e WEB3_EVM_WALLET_PRIVATE_KEY=0x... \
+  -e APP_DEMO_MAX_TRANSFER_AMOUNT=1.5 \
+  -e APP_CORS_ALLOWED_ORIGINS=https://your-frontend.vercel.app \
+  evm-spring-boot-sample
+```
+
+Two sample-only settings make a public demo safer:
+
+| Property                     | Environment variable            | Default |
+| ---------------------------- | ------------------------------- | ------- |
+| `app.cors.allowed-origins`   | `APP_CORS_ALLOWED_ORIGINS`      | `*`     |
+| `app.demo.max-transfer-amount` | `APP_DEMO_MAX_TRANSFER_AMOUNT` | `0`     |
+
+`app.cors.allowed-origins` accepts a comma-separated list and is applied to every
+REST endpoint globally. `app.demo.max-transfer-amount` caps each single transfer
+and each batch item; amounts above the cap return HTTP `400 Bad Request`, and `0`
+keeps transfers unlimited.
 
 ## Security notes
 

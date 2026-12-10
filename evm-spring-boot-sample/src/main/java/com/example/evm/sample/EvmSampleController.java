@@ -40,12 +40,15 @@ public class EvmSampleController {
 
     private final ObjectProvider<EvmTransactionSigner> signer;
 
+    private final DemoProperties demoProperties;
+
     public EvmSampleController(EvmClient evmClient, UsdcService usdcService, EvmProperties properties,
-            ObjectProvider<EvmTransactionSigner> signer) {
+            ObjectProvider<EvmTransactionSigner> signer, DemoProperties demoProperties) {
         this.evmClient = evmClient;
         this.usdcService = usdcService;
         this.properties = properties;
         this.signer = signer;
+        this.demoProperties = demoProperties;
     }
 
     @Operation(summary = "Read native and USDC balances", description = """
@@ -73,7 +76,9 @@ public class EvmSampleController {
             EvmTransactionSigner bean.
 
             The transfer calldata carries the configured ERC-8021 Base Builder Code suffix
-            ('bc_i6e6kxyz' by default) and the call waits for the configured number of confirmations.""")
+            ('bc_i6e6kxyz' by default) and the call waits for the configured number of confirmations.
+            On a public demo, 'app.demo.max-transfer-amount' can cap each transfer and return 400
+            Bad Request when it is exceeded.""")
     @PostMapping("/transfer")
     public TransferResponse transfer(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -82,6 +87,7 @@ public class EvmSampleController {
         if (request == null) {
             throw new IllegalArgumentException("A JSON body with 'to' and 'amount' is required");
         }
+        validateTransferAmount("amount", request.amount());
         TransactionReceipt receipt = this.usdcService.transfer(request.to(), request.amount());
         return new TransferResponse(receipt.getTransactionHash(), receipt.getBlockNumber(), receipt.getStatus());
     }
@@ -95,7 +101,9 @@ public class EvmSampleController {
             'web3.evm.max-batch-gas-fee-eth' (default 0.01 ETH), or when the wallet cannot cover
             that fee. The pending nonce is fetched once and incremented locally for a gap-free
             sequence, each transfer carries the ERC-8021 Base Builder Code suffix, and receipts
-            are confirmed concurrently on Java 21 virtual threads.""")
+            are confirmed concurrently on Java 21 virtual threads. On a public demo,
+            'app.demo.max-transfer-amount' can cap each batch item and return 400 Bad Request
+            when it is exceeded.""")
     @PostMapping("/transfer/batch")
     public BatchTransferResponse batchTransfer(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
@@ -106,13 +114,29 @@ public class EvmSampleController {
             throw new IllegalArgumentException("A JSON body with a 'transfers' array is required");
         }
         List<UsdcTransferItem> items = new ArrayList<>(request.transfers().size());
-        for (TransferRequest transfer : request.transfers()) {
+        for (int index = 0; index < request.transfers().size(); index++) {
+            TransferRequest transfer = request.transfers().get(index);
+            if (transfer != null) {
+                validateTransferAmount("transfers[%d].amount".formatted(index), transfer.amount());
+            }
             items.add((transfer != null) ? new UsdcTransferItem(transfer.to(), transfer.amount()) : null);
         }
         List<BatchTransferResultResponse> results = this.usdcService.batchTransfer(items).stream()
                 .map(BatchTransferResultResponse::from)
                 .toList();
         return new BatchTransferResponse(results);
+    }
+
+    private void validateTransferAmount(String field, BigDecimal amount) {
+        if (!this.demoProperties.isTransferCapEnabled() || amount == null) {
+            return;
+        }
+        BigDecimal maxTransferAmount = this.demoProperties.getMaxTransferAmount();
+        if (amount.compareTo(maxTransferAmount) > 0) {
+            throw new IllegalArgumentException(("%s is %s USDC, which exceeds the public demo cap of %s USDC "
+                    + "per transfer (app.demo.max-transfer-amount / APP_DEMO_MAX_TRANSFER_AMOUNT)")
+                    .formatted(field, amount.toPlainString(), maxTransferAmount.toPlainString()));
+        }
     }
 
     private String walletAddress() {
