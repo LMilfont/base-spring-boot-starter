@@ -421,6 +421,13 @@ java -jar evm-spring-boot-sample/target/evm-spring-boot-sample-1.3.1.jar
   `web3.evm.chain-id` before broadcasting.
 - Batch transfers enforce `max-batch-size`, `max-batch-gas-fee-eth` and the
   sender gas balance before any transaction is signed.
+- Protect HTTP endpoints in production: the core starter intentionally avoids
+  imposing `spring-boot-starter-security` so applications keep full control over
+  their own auth stack. When exposing REST endpoints like `POST /transfer` and
+  `POST /transfer/batch` (as in `evm-spring-boot-sample`), always secure them
+  behind Spring Security (OAuth2 Resource Server / JWT scopes), mTLS, or a private
+  API Gateway—never expose an unauthenticated signing endpoint to the public
+  internet.
 
 ## Roadmap (Planned Extensions)
 
