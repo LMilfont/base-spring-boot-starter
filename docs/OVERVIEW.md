@@ -10,9 +10,9 @@ Connecting a traditional Java banking system to a blockchain usually takes month
 
 ## Why Java & Spring Boot Matter for Blockchain Adoption
 
-- **Dominant Enterprise Standard:** According to the JetBrains State of Developer Ecosystem Report (24,500+ developers across 194 countries), 65% of Java developers rely on Spring / Spring Boot as their primary framework, while Java 21 has surged to 40% regular adoption as the modern enterprise LTS standard.
-- **#1 Microservices Framework in Financial Services:** According to the JRebel Java Developer Productivity Report, Spring Boot leads all Java microservice frameworks with 59% market share (more than 7x ahead of the runner-up), making it the de facto architecture for core banking engines, payment gateways, and corporate treasuries.
-- **Global Institutional Footprint:** Market intelligence from 6sense tracks over 30,400+ companies running Spring Boot in production globally, heavily concentrated in financial services, banking, and insurance.
+- **Dominant Enterprise Standard:** JetBrains' Developer Ecosystem Survey 2025 (24,534 developers in 194 countries) and its State of Java 2025 companion report show Spring as the leading Java web framework at 65% usage, with Java 21 now at 40% regular adoption as the modern enterprise LTS baseline.
+- **#1 Microservices Framework in Financial Services:** JRebel's (Perforce) Java Developer Productivity Report puts Spring Boot at 59% of Java microservices frameworks—more than 7x the runner-up (Quarkus, 8%)—cementing its role as the default stack for core banking engines, payment gateways, and corporate treasuries.
+- **Global Institutional Footprint:** Market intelligence from 6sense tracks roughly 18,000 companies running Spring Boot in production, while HG Insights tracks over 40,000—including financial institutions such as JPMorgan Chase, Citi, Capital One, Mastercard, and American Express.
 - **Bridging the Web3 Gap:** Despite this massive enterprise footprint, almost all Web3 SDKs focus exclusively on TypeScript/Node.js—leaving traditional financial institutions without an idiomatic, production-hardened Spring Boot bridge for USDC settlement.
 
 ## Key Built-In Safeguards (In Plain English)
