@@ -354,7 +354,7 @@ class TreasuryService {
 
 ## Run the sample
 
-A companion React dashboard is available at https://github.com/LMilfont/base-treasury-ui.
+A live public demo (connected to Etherlink Shadownet) is running at **[https://base-treasury-ui.vercel.app/](https://base-treasury-ui.vercel.app/)** — source code available at https://github.com/LMilfont/base-treasury-ui *(note: the free-tier Render backend may take ~30s to wake up on the first request)*.
 
 ![Enterprise USDC Treasury UI](https://raw.githubusercontent.com/LMilfont/base-treasury-ui/main/docs/images/etherlink-dashboard.png)
 

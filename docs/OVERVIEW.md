@@ -113,6 +113,8 @@ Grant programs exist to grow a chain's developer base and on-chain activity. Mos
 
 A companion visual dashboard is available here: https://github.com/LMilfont/base-treasury-ui
 
+**Try it live (no local setup):** an interactive demo runs at https://base-treasury-ui.vercel.app/ — click through the treasury dashboard and test it directly in your browser. The demo is connected to Etherlink Shadownet; the free-tier Render backend may take ~30s to wake up on the first request.
+
 The same starter works across multiple blockchain networks—**Base**, **Etherlink**, **Celo**, **Arbitrum**, and **Optimism**—so teams can reuse one integration as network strategy evolves, rather than funding a new project for every chain.
 
 ## Next Step
