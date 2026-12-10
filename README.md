@@ -465,6 +465,7 @@ Upcoming optional extension modules, designed to stay outside the core starter:
 - **AI Agent Payment Guardrails (x402 / Spring AI):** Policy-enforced USDC micro-payment interceptors with daily spend caps and recipient allowlists for autonomous Spring AI agents.
 - **Post-Quantum Transaction Signing (ML-DSA-44 / ERC-4337):** Pluggable `EvmTransactionSigner` module supporting NIST FIPS 204 (ML-DSA-44) post-quantum signatures via ERC-4337 Smart Accounts across all EVM chains (Base, Etherlink, Celo, Avalanche), aligned with Tezos X / Etherlink quantum-ready standards.
 - **Enterprise Treasury Payout Workflows (Simulation Mode, Revenue Splits & Audit Exports):** Proven treasury payout patterns inspired by the author's production reward distribution system (TAPS): dry-run batch simulation (`dryRun`) for pre-execution ERP approval, proportional percentage-based revenue splitting (`distributeByShares` with exact 6-decimal USDC rounding), direct `.csv` batch ingestion, and exportable CSV/PDF audit receipts in the companion UI.
+- **Scheduled & Recurring Treasury Payouts (@Scheduled / CRON Autopay):** Automated date/time and CRON-driven recurring USDC batch payouts (inspired by TAPS Autopay) with persistent idempotency guards to prevent duplicate runs across restarts, pre-flight balance and gas circuit-breaker checks, and execution webhooks/alerts.
 
 ## About the Author
 
