@@ -25,17 +25,27 @@ app:
   chains:
     "127823":
       network-name: Etherlink Shadownet
-      rpc-urls: "https://etherlink.com,https://thirdweb.com"
+      rpc-urls:
+        - "https://node.shadownet.etherlink.com"
+        - "https://127823.rpc.thirdweb.com"
       usdc-contract-address: "0x5c1477b40b4a2B00feC4da7758173A68B3A0eda8"
       builder-code: ""
     "84532":
       network-name: base-sepolia
-      rpc-urls: "https://base.org,https://publicnode.com"
+      rpc-urls:
+        - "https://sepolia.base.org"
+        - "https://base-sepolia-rpc.publicnode.com"
+        - "https://base-sepolia.drpc.org"
+        - "https://base-sepolia.gateway.tenderly.co"
       usdc-contract-address: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
       builder-code: "bc_i6e6kxyz"
     "11142220":
       network-name: Celo Sepolia
-      rpc-urls: "https://celo-testnet.org"
+      rpc-urls:
+        - "https://forno.celo-sepolia.celo-testnet.org"
+        - "https://celo-sepolia.drpc.org"
+        - "https://11142220.rpc.thirdweb.com"
+        - "https://celo-sepolia.gateway.tenderly.co"
       usdc-contract-address: "0x01C5C0122039549AD1493B8220cABEdD739BC44E"
       builder-code: ""
 
