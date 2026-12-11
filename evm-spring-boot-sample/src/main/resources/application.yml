@@ -19,6 +19,25 @@ app:
     # Maximum USDC amount accepted per transfer or per batch item.
     # 0 (default) disables the cap; set e.g. 1.5 to limit each item to 1.5 USDC.
     max-transfer-amount: "${APP_DEMO_MAX_TRANSFER_AMOUNT:0}"
+  # Optional chain presets selected by clients through ?chainId= or a "chainId"
+  # request field. RPC URLs and USDC addresses always come from this server-side
+  # configuration, so clients can never point the signer at an arbitrary RPC.
+  chains:
+    "127823":
+      network-name: Etherlink Shadownet
+      rpc-urls: "https://node.shadownet.etherlink.com"
+      usdc-contract-address: "0x064455f03b93bc1cDb8197F718aa055AE3115400"
+      builder-code: ""
+    "84532":
+      network-name: base-sepolia
+      rpc-urls: "https://sepolia.base.org"
+      usdc-contract-address: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+      builder-code: "bc_i6e6kxyz"
+    "11142220":
+      network-name: Celo Sepolia
+      rpc-urls: "https://forno.celo-sepolia.celo-testnet.org,https://celo-sepolia.drpc.org"
+      usdc-contract-address: "0x01C5C0122039549AD1493B8220cABEdD739BC44E"
+      builder-code: ""
 
 management:
   endpoints:

@@ -11,6 +11,7 @@ import com.example.evm.core.EvmClient;
 import com.example.evm.core.EvmTransactionSigner;
 import com.example.evm.core.UsdcService;
 import com.example.evm.core.UsdcTransferItem;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -20,6 +21,8 @@ import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,15 +34,21 @@ class EvmSampleControllerTest {
 
     private final DemoProperties demoProperties = new DemoProperties();
 
+    private final ChainProperties chainProperties = new ChainProperties();
+
     private int transferCalls;
 
     private int batchCalls;
+
+    private UsdcService usdcService;
+
+    private ChainServiceRegistry chainServiceRegistry;
 
     private EvmSampleController controller;
 
     @BeforeEach
     void setUp() {
-        UsdcService usdcService = new UsdcService(noopWeb3j(), this.evmClient, this.evmProperties,
+        this.usdcService = new UsdcService(noopWeb3j(), this.evmClient, this.evmProperties,
                 (EvmTransactionSigner) null) {
             @Override
             public TransactionReceipt transfer(String recipient, BigDecimal amount) {
@@ -53,9 +62,16 @@ class EvmSampleControllerTest {
                 return List.of();
             }
         };
-        this.controller = new EvmSampleController(this.evmClient, usdcService, this.evmProperties,
-                new StaticListableBeanFactory().getBeanProvider(EvmTransactionSigner.class),
+        var signerProvider = new StaticListableBeanFactory().getBeanProvider(EvmTransactionSigner.class);
+        this.chainServiceRegistry = new ChainServiceRegistry(this.evmClient, this.usdcService,
+                this.evmProperties, signerProvider, this.chainProperties);
+        this.controller = new EvmSampleController(this.chainServiceRegistry, signerProvider,
                 this.demoProperties);
+    }
+
+    @AfterEach
+    void tearDown() {
+        this.chainServiceRegistry.destroy();
     }
 
     @Test
@@ -64,7 +80,7 @@ class EvmSampleControllerTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> this.controller.transfer(new EvmSampleController.TransferRequest(
-                        "0x1111111111111111111111111111111111111111", new BigDecimal("1.01"))));
+                        "0x1111111111111111111111111111111111111111", new BigDecimal("1.01"), null)));
 
         assertTrue(ex.getMessage().contains("exceeds the public demo cap"));
         assertEquals(0, this.transferCalls);
@@ -78,9 +94,10 @@ class EvmSampleControllerTest {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> this.controller.batchTransfer(new EvmSampleController.BatchTransferRequest(List.of(
                         new EvmSampleController.TransferRequest(
-                                "0x1111111111111111111111111111111111111111", new BigDecimal("0.5")),
+                                "0x1111111111111111111111111111111111111111", new BigDecimal("0.5"), null),
                         new EvmSampleController.TransferRequest(
-                                "0x2222222222222222222222222222222222222222", new BigDecimal("2"))))));
+                                "0x2222222222222222222222222222222222222222", new BigDecimal("2"), null)),
+                        null)));
 
         assertTrue(ex.getMessage().contains("transfers[1].amount"));
         assertEquals(0, this.batchCalls);
@@ -92,10 +109,48 @@ class EvmSampleControllerTest {
         EvmSampleController.BatchTransferResponse response = this.controller.batchTransfer(
                 new EvmSampleController.BatchTransferRequest(List.of(
                         new EvmSampleController.TransferRequest(
-                                "0x1111111111111111111111111111111111111111", new BigDecimal("1000000")))));
+                                "0x1111111111111111111111111111111111111111", new BigDecimal("1000000"),
+                                null)),
+                        null));
 
         assertTrue(response.results().isEmpty());
         assertEquals(1, this.batchCalls);
+    }
+
+    @Test
+    void unknownChainIdIsRejectedWithBadRequest() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> this.controller.transfer(new EvmSampleController.TransferRequest(
+                        "0x1111111111111111111111111111111111111111", new BigDecimal("0.5"), 999L)));
+
+        assertTrue(ex.getMessage().contains("chainId 999 is not configured"));
+        assertEquals(0, this.transferCalls);
+        assertBadRequest(ex);
+    }
+
+    @Test
+    void omittedOrDefaultChainIdUsesDefaultBeans() {
+        assertSame(this.usdcService, this.chainServiceRegistry.resolve(null).usdcService());
+        assertSame(this.usdcService,
+                this.chainServiceRegistry.resolve(this.evmProperties.getChainId()).usdcService());
+    }
+
+    @Test
+    void configuredChainIsResolvedAndCached() {
+        ChainProperties.ChainPreset preset = new ChainProperties.ChainPreset();
+        preset.setNetworkName("Etherlink Shadownet");
+        preset.setRpcUrls(List.of("https://node.shadownet.etherlink.com"));
+        preset.setUsdcContractAddress("0x064455f03b93bc1cDb8197F718aa055AE3115400");
+        preset.setBuilderCode("");
+        this.chainProperties.getChains().put(127823L, preset);
+
+        ChainServiceRegistry.ChainServices first = this.chainServiceRegistry.resolve(127823L);
+        ChainServiceRegistry.ChainServices second = this.chainServiceRegistry.resolve(127823L);
+
+        assertSame(first, second);
+        assertNotSame(this.usdcService, first.usdcService());
+        assertEquals(127823L, first.chainId());
+        assertEquals("Etherlink Shadownet", first.networkName());
     }
 
     private static void assertBadRequest(IllegalArgumentException ex) {

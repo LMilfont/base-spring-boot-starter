@@ -372,22 +372,43 @@ The sample starts an HTTP API on port `8080` (override with `PORT` or
 # Native and USDC balance of an arbitrary address (read-only)
 curl "http://localhost:8080/balance?address=0x0000000000000000000000000000000000000000"
 
+# Balance on one of the configured chain presets (see app.chains.*)
+curl "http://localhost:8080/balance?address=0x0000000000000000000000000000000000000000&chainId=127823"
+
 # Balance of the configured wallet
 curl "http://localhost:8080/balance"
 
 # Send USDC from the configured wallet
 curl -X POST "http://localhost:8080/transfer" \
   -H "Content-Type: application/json" \
-  -d '{"to":"0x0000000000000000000000000000000000000000","amount":0.5}'
+  -d '{"to":"0x0000000000000000000000000000000000000000","amount":0.5,"chainId":84532}'
 
-# Send a safe batch (gas circuit breaker and nonce guards apply)
+# Send a safe batch on a selected chain (gas circuit breaker and nonce guards apply)
 curl -X POST "http://localhost:8080/transfer/batch" \
   -H "Content-Type: application/json" \
-  -d '{"transfers":[{"to":"0x1111111111111111111111111111111111111111","amount":0.5},{"to":"0x2222222222222222222222222222222222222222","amount":1.25}]}'
+  -d '{"chainId":11142220,"transfers":[{"to":"0x1111111111111111111111111111111111111111","amount":0.5},{"to":"0x2222222222222222222222222222222222222222","amount":1.25}]}'
 
 # Actuator health
 curl "http://localhost:8080/actuator/health"
 ```
+
+`chainId` is optional in balance queries and transfer payloads. When it is
+omitted or equals `web3.evm.chain-id`, the default auto-configured network is
+used. Any other value must match a preset under `app.chains`; unknown chain ids
+return HTTP `400 Bad Request`. RPC URLs and USDC contract addresses always come
+from server-side configuration, so clients cannot supply arbitrary endpoints.
+The sample ships with these presets:
+
+| Chain id    | Network            | USDC contract address                        |
+| ----------- | ------------------ | -------------------------------------------- |
+| `127823`    | Etherlink Shadownet | `0x064455f03b93bc1cDb8197F718aa055AE3115400` |
+| `84532`     | Base Sepolia        | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| `11142220`  | Celo Sepolia        | `0x01C5C0122039549AD1493B8220cABEdD739BC44E` |
+
+Each preset also configures `network-name`, `rpc-urls`, and `builder-code` in
+`evm-spring-boot-sample/src/main/resources/application.yml`. Transfers on a
+non-default chain are signed with the same wallet / `EvmTransactionSigner` as
+the default network.
 
 The sample also exposes interactive API documentation through Springdoc OpenAPI
 (added only to the sample module):
