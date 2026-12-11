@@ -401,7 +401,7 @@ The sample ships with these presets:
 
 | Chain id    | Network            | USDC contract address                        |
 | ----------- | ------------------ | -------------------------------------------- |
-| `127823`    | Etherlink Shadownet | `0x064455f03b93bc1cDb8197F718aa055AE3115400` |
+| `127823`    | Etherlink Shadownet | `0x5c1477b40b4a2B00feC4da7758173A68B3A0eda8` |
 | `84532`     | Base Sepolia        | `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
 | `11142220`  | Celo Sepolia        | `0x01C5C0122039549AD1493B8220cABEdD739BC44E` |
 
