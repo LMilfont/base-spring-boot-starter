@@ -481,6 +481,7 @@ keeps transfers unlimited.
 
 Upcoming optional extension modules, designed to stay outside the core starter:
 
+- **Base Commerce Payments Protocol & B20 Memo Support:** Idiomatic Spring Boot wrappers for Base's `AuthCaptureEscrow` lifecycle (`charge`, `authorize`, `capture`, `void`, and `refund` with server-side `paymentInfoHash` event verification) alongside `B20` `transferWithMemo` reconciliation—allowing Java commerce backends to run escrow-backed checkouts and order-referenced payouts without writing Solidity.
 - **ERC-4337 Paymasters (Base & Etherlink):** Native ERC-4337 Paymaster adapter support in `EvmTransactionSigner` for Base and Etherlink.
 - **Celo CIP-64 Fee Abstraction (`feeCurrencyAdapters`):** Support gas payments directly in USDC/USDT by maintaining a separate `feeCurrency` adapter registry (18-decimal adapter contract addresses decoupled from 6-decimal ERC-20 token addresses) and dynamically resolving allowed adapters from Celo's on-chain `FeeCurrencyDirectory` rather than hardcoding them.
 - **Idempotent Raw-Tx Replay Across Batch Failover:** Persist raw signed transaction bytes per `(chainId, sender, nonce)` across batch retry/reconciliation paths so ambiguous RPC send timeouts replay the exact signed payload rather than re-signing a competing nonce.
